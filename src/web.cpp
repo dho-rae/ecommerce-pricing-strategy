@@ -28,13 +28,19 @@ __attribute__((export_name("web_free"))) void webFree(char* ptr) {
 // Runs the analysis on two CSV strings and returns the report (or an error
 // message) as a null-terminated string.
 __attribute__((export_name("analyse"))) const char* analyse(const char* productsCsv,
-                                                           const char* pricesCsv) {
+                                                           const char* pricesCsv,
+                                                           double weeks) {
     std::istringstream productsIn(productsCsv);
     std::istringstream pricesIn(pricesCsv);
     std::vector<ProductData> products;
     std::vector<CompetitorPrice> prices;
     std::string error;
 
+    if (!(weeks > 0.0 && weeks <= 520.0)) {
+        status = 1;
+        result = "The pricing window must be a number of weeks above 0 and up to 520";
+        return result.c_str();
+    }
     if (!ProductData::loadFromCsv(productsIn, "Products", products, error) ||
         !CompetitorPrice::loadFromCsv(pricesIn, "Competitor prices", prices, error)) {
         status = 1;
@@ -43,7 +49,7 @@ __attribute__((export_name("analyse"))) const char* analyse(const char* products
     }
 
     std::ostringstream out;
-    writeReport(out, products, prices);
+    writeReport(out, products, prices, weeks);
     status = 0;
     result = out.str();
     return result.c_str();

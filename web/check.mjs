@@ -14,6 +14,7 @@ const pricing = await loadPricing("pricing.wasm");
 const result = pricing.analyse(
   readFileSync(join(root, "data/retailer_products.csv"), "utf8"),
   readFileSync(join(root, "data/competitor_prices.csv"), "utf8"),
+  12,
 );
 const native = readFileSync(process.argv[2], "utf8");
 

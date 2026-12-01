@@ -41,8 +41,25 @@ void printRow(std::ostream& out, const std::string& seller, const std::string& s
         << pad(pays, 14, true) << pad(margin, 9, true) << pad(gcbm, 15, true) << "\n";
 }
 
+std::string number(double value, int decimals) {
+    std::ostringstream text;
+    text << std::fixed << std::setprecision(decimals) << value;
+    std::string s = text.str();
+    if (decimals > 0) {  // drop trailing zeros: "12.50" -> "12.5", "12.00" -> "12"
+        s.erase(s.find_last_not_of('0') + 1);
+        if (s.back() == '.') s.pop_back();
+    }
+    return s;
+}
+
+// "£700.00 a week (£8,400.00 over 12 weeks)"
+std::string perWeek(const std::string& cur, double weekly, double weeks) {
+    return money(cur, weekly) + " a week (" + money(cur, weekly * weeks) + " over " +
+           number(weeks, 1) + (weeks == 1.0 ? " week)" : " weeks)");
+}
+
 void analyseProduct(std::ostream& out, const ProductData& product,
-                    const std::vector<CompetitorPrice>& allPrices) {
+                    const std::vector<CompetitorPrice>& allPrices, double weeks) {
     const std::string& cur = product.currency;
     const std::string& retailer = product.retailer;
     const bool hasTarget = product.targetMargin > 0.0;
@@ -58,27 +75,29 @@ void analyseProduct(std::ostream& out, const ProductData& product,
     double targetPrice = product.targetPrice();
 
     out << product.productCode << "  " << product.productName << "\n";
-    out << "  Units sold: " << product.unitsSold << "   Returns: " << percent(product.returnsRate)
+    out << "  Weekly sales: " << number(product.weeklyUnits, 1)
+        << "   Returns: " << percent(product.returnsRate)
         << "   Break-even price: " << money(cur, breakEven);
     if (hasTarget) {
         out << "   Target margin: " << percent(product.targetMargin)
             << " (price: " << money(cur, targetPrice) << ")";
     }
-    out << "\n\n";
+    out << "\n";
+    out << "  GCBM now: " << perWeek(cur, product.weeklyGcbm(), weeks) << "\n\n";
 
-    printRow(out, "Seller", "Price", "Delivery", "Customer pays", "Margin*", "GCBM*");
+    printRow(out, "Seller", "Price", "Delivery", "Customer pays", "Margin*", "GCBM/week*");
     printRow(out, retailer, money(cur, product.retailPrice), money(cur, product.deliveryCharge),
              money(cur, product.customerPaysAt(product.retailPrice)),
-             percent(product.marginRateAt(product.retailPrice)), money(cur, product.gcbm()));
+             percent(product.marginRateAt(product.retailPrice)), money(cur, product.weeklyGcbm()));
     for (const auto& c : rivals) {
         // The shelf price at which customers would pay the same at the retailer.
         double matched = c.customerPays() - product.deliveryCharge;
         printRow(out, c.competitor, money(cur, c.retailPrice), money(cur, c.deliveryCharge),
                  money(cur, c.customerPays()), percent(product.marginRateAt(matched)),
-                 money(cur, product.gcbmAt(matched)));
+                 money(cur, product.weeklyGcbmAt(matched)));
     }
     out << "  * " << retailer << "'s margin and GCBM if customers paid the same as at that seller,"
-        << " with volume unchanged.\n\n";
+        << " with weekly sales unchanged.\n\n";
 
     std::string verdict;
     std::ostringstream advice;
@@ -89,7 +108,7 @@ void analyseProduct(std::ostream& out, const ProductData& product,
         });
     double ourTotal = product.customerPaysAt(product.retailPrice);
 
-    if (product.gcbm() <= 0) {
+    if (product.weeklyGcbm() <= 0) {
         verdict = "Review costs";
         advice << retailer << " loses money on this product at " << money(cur, product.retailPrice)
                << ". It needs a price of at least " << money(cur, breakEven) << " to break even";
@@ -136,15 +155,17 @@ void analyseProduct(std::ostream& out, const ProductData& product,
             verdict = "Can match";
             double currentMargin = product.unitMarginAt(product.retailPrice);
             double matchedMargin = product.unitMarginAt(matched);
-            double gcbmLost = product.gcbm() - product.gcbmAt(matched);
+            double weeklyLost = product.weeklyGcbm() - product.weeklyGcbmAt(matched);
             double upliftNeeded = currentMargin / matchedMargin - 1.0;
+            double extraUnits = std::ceil(product.weeklyUnits * upliftNeeded - 1e-9);
             advice << ", keeping the margin at " << percent(matchedRate);
             if (hasTarget) {
                 advice << ", above the " << percent(product.targetMargin) << " target";
             }
-            advice << ". It would cut GCBM by " << money(cur, gcbmLost)
-                   << " at current volume, so it pays off only if unit sales rise by at least "
-                   << percent(upliftNeeded) << ".";
+            advice << ". At current sales it would cut GCBM by " << perWeek(cur, weeklyLost, weeks)
+                   << ", so it pays off only if weekly sales rise by at least "
+                   << percent(upliftNeeded) << ", about " << number(extraUnits, 0)
+                   << (extraUnits == 1.0 ? " more unit" : " more units") << " a week.";
         }
     }
 
@@ -155,8 +176,9 @@ void analyseProduct(std::ostream& out, const ProductData& product,
 }  // namespace
 
 void writeReport(std::ostream& out, const std::vector<ProductData>& products,
-                 const std::vector<CompetitorPrice>& prices) {
+                 const std::vector<CompetitorPrice>& prices, double weeks) {
+    out << "Pricing window: " << number(weeks, 1) << (weeks == 1.0 ? " week" : " weeks") << "\n\n";
     for (const auto& product : products) {
-        analyseProduct(out, product, prices);
+        analyseProduct(out, product, prices, weeks);
     }
 }

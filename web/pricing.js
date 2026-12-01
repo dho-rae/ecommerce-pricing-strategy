@@ -62,11 +62,12 @@ export async function loadPricing(url = "pricing.wasm") {
 
   return {
     // Returns { ok: true, text: report } or { ok: false, text: error message }.
-    analyse(productsCsv, pricesCsv) {
+    // `weeks` is the pricing window.
+    analyse(productsCsv, pricesCsv, weeks = 12) {
       const a = writeString(productsCsv);
       const b = writeString(pricesCsv);
       try {
-        const text = readString(api.analyse(a, b));
+        const text = readString(api.analyse(a, b, weeks));
         return { ok: api.last_status() === 0, text };
       } finally {
         api.web_free(a);

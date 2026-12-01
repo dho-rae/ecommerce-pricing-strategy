@@ -19,7 +19,7 @@ public:
     std::string productName;
     std::string currency;
     double retailPrice = 0.0;     // shelf price
-    int unitsSold = 0;            // units sent to customers over the period
+    double weeklyUnits = 0.0;     // average units sent to customers per week
     double boughtInPrice = 0.0;   // what the retailer pays the brand per unit
     double shippingCost = 0.0;    // the retailer's cost to pick, pack and ship one unit
     double vatRate = 0.0;         // e.g. 0.20 for UK VAT
@@ -39,11 +39,11 @@ public:
     // Margin as a share of the revenue the retailer keeps after returns.
     double marginRateAt(double price) const;
 
-    // GCBM for the period if every unit had sold at `price`.
-    double gcbmAt(double price) const;
+    // GCBM per week if every unit sold at `price`, at current weekly sales.
+    double weeklyGcbmAt(double price) const;
 
-    // GCBM at the current shelf price.
-    double gcbm() const;
+    // Weekly GCBM at the current shelf price.
+    double weeklyGcbm() const;
 
     // Lowest shelf price that keeps `rate` of net revenue as margin.
     double priceForMargin(double rate) const;

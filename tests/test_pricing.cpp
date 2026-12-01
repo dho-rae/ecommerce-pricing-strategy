@@ -26,7 +26,7 @@ ProductData sample() {
     p.retailer = "Test Retailer";
     p.productCode = "T1";
     p.retailPrice = 120.0;
-    p.unitsSold = 100;
+    p.weeklyUnits = 100;
     p.boughtInPrice = 50.0;
     p.shippingCost = 10.0;
     p.vatRate = 0.20;
@@ -40,8 +40,8 @@ int main() {
 
     // 120 inc. VAT = 100 ex. VAT; 100 - 50 - 10 = 40 per unit
     check(near(p.unitMarginAt(120.0), 40.0), "unit margin removes VAT before costs");
-    check(near(p.gcbm(), 4000.0), "GCBM = units x unit margin");
-    check(near(p.gcbmAt(96.0), 2000.0), "GCBM at a competitor's price");
+    check(near(p.weeklyGcbm(), 4000.0), "weekly GCBM = weekly units x unit margin");
+    check(near(p.weeklyGcbmAt(96.0), 2000.0), "weekly GCBM at a competitor's price");
     check(near(p.breakEvenPrice(), 72.0), "break-even price = costs x (1 + VAT)");
     check(near(p.unitMarginAt(p.breakEvenPrice()), 0.0), "margin is zero at break-even");
 
@@ -55,13 +55,13 @@ int main() {
     check(!parseNumber("", value), "empty values are rejected");
 
     std::istringstream good(
-        "retailer,product_code,product_name,currency,retail_price,units_sold,"
+        "retailer,product_code,product_name,currency,retail_price,weekly_units,"
         "bought_in_price,shipping_cost,vat_rate\n"
         "Shop,A1,Widget,£,60,10,20,5,0.2\n");
     std::vector<ProductData> loaded;
     std::string error;
     check(ProductData::loadFromCsv(good, "test", loaded, error) && loaded.size() == 1 &&
-              loaded[0].retailer == "Shop" && near(loaded[0].gcbm(), 250.0),
+              loaded[0].retailer == "Shop" && near(loaded[0].weeklyGcbm(), 250.0),
           "product CSV loads and computes GCBM");
 
     std::istringstream bad("product_code,competitor,retail_price\nA1,Shop,abc\n");
@@ -96,7 +96,7 @@ int main() {
     check(near(q.marginRateAt(q.targetPrice()), 0.30), "target price hits the target margin");
 
     std::istringstream outOfRange(
-        "retailer,product_code,product_name,currency,retail_price,units_sold,"
+        "retailer,product_code,product_name,currency,retail_price,weekly_units,"
         "bought_in_price,shipping_cost,vat_rate,target_margin\n"
         "Shop,A1,Widget,£,60,10,20,5,0.2,30\n");
     loaded.clear();

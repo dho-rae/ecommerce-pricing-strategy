@@ -61,7 +61,7 @@
   .field { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
   select, input, button { font: inherit; color: var(--ink); }
   select, .field input { border: 1px solid var(--ink); background: var(--paper); padding: 7px 10px; border-radius: 0; }
-  #retailer { width: 190px; }
+  #retailer { width: 190px; } #weeks { width: 170px; }
   button { background: var(--paper); border: 1px solid var(--ink); padding: 7px 14px; cursor: pointer; border-radius: 0; }
   button:hover { background: var(--ink); color: #fff; }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -125,7 +125,8 @@
   .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 10px; height: 10px; display: inline-block; }
-  .rec { margin: 10px 0 12px; color: var(--ink-2); font-size: 15px; }
+  .now { margin: 8px 0 0; font-size: 14px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .rec { margin: 8px 0 12px; color: var(--ink-2); font-size: 15px; }
   svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
   svg.chart text { fill: var(--ink-2); font: 12px var(--font); }
   svg.chart .label-strong { fill: var(--ink); font-weight: 700; }
@@ -155,24 +156,25 @@
 <main>
   <div class="intro">
     <h1>Should a retailer match a cheaper competitor?</h1>
-    <p>I first built this pricing check in Excel during my time as a data analyst, then rewrote it in C++ for my MSc. Change any number below and the recommendation updates. The maths runs in that C++ code, compiled to WebAssembly, so everything stays in your browser.</p>
+    <p>As a data analyst, I built a competitor pricing check in Excel for one of a retailer's sales channels. This is a separate tool I wrote in C++ for my MSc, taking the same question further. Change any number below and the recommendation updates. The maths runs in the C++ code, compiled to WebAssembly, so everything stays in your browser.</p>
   </div>
 
   <div class="layout">
     <section aria-labelledby="inputs-title">
       <div class="controls">
         <label class="field">Retailer<input id="retailer" value="Net-a-Porter"></label>
+        <label class="field">Pricing window (weeks)<input id="weeks" value="12" inputmode="decimal"></label>
         <button type="button" id="reset">Reset to sample data</button>
       </div>
 
       <div class="inputs">
       <div class="sheet-block">
         <h2 id="inputs-title">Products</h2>
-        <p class="note">Price and delivery fee are what the customer pays, including VAT. Bought-in price and fulfilment cost (picking, packing and shipping) are what each unit costs the retailer. Returns % is the share of units sent back. Target margin % is the share of revenue after VAT the retailer wants to keep. Load your own products with Import CSV.</p>
+        <p class="note">Price and delivery fee are what the customer pays, including VAT. Bought-in price and fulfilment cost (picking, packing and shipping) are what each unit costs the retailer. Weekly sales is the average number of units sold a week. Returns % is the share of units sent back. The pricing window is how many weeks the price decision would last, and sets the totals in the recommendations. Target margin % is the share of revenue after VAT the retailer wants to keep. Load your own products with Import CSV.</p>
         <div class="scroll">
           <table class="sheet" id="products-table">
             <thead><tr>
-              <th>Code</th><th>Product</th><th class="n">Price</th><th class="n">Delivery fee</th><th class="n">Units sold</th><th class="n">Returns %</th><th class="n">Bought in</th><th class="n">Fulfilment cost</th><th class="n">VAT %</th><th class="n">Target margin %</th><th><span class="sr-only">Remove</span></th>
+              <th>Code</th><th>Product</th><th class="n">Price</th><th class="n">Delivery fee</th><th class="n">Weekly sales</th><th class="n">Returns %</th><th class="n">Bought in</th><th class="n">Fulfilment cost</th><th class="n">VAT %</th><th class="n">Target margin %</th><th><span class="sr-only">Remove</span></th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -236,7 +238,7 @@ const PRODUCT_COLS = [
   { key: "name", cls: "wide", field: "product_name" },
   { key: "price", cls: "num", field: "retail_price" },
   { key: "delivery", cls: "num", field: "delivery_charge" },
-  { key: "units", cls: "num", field: "units_sold" },
+  { key: "units", cls: "num", field: "weekly_units" },
   { key: "returns", cls: "num pct", field: "returns_rate", pct: true },
   { key: "boughtIn", cls: "num", field: "bought_in_price" },
   { key: "shipping", cls: "num", field: "shipping_cost" },
@@ -259,8 +261,8 @@ const toPercent = (v) => (v === "" || isNaN(Number(v)) ? v : String(+(Number(v) 
 // The sample data, in on-screen order (see PRODUCT_COLS and PRICE_COLS).
 const SAMPLE = {
   products: [
-    ["NAP001", "Birkenstock Arizona suede sandals", "105", "7.00", "2000", "20", "48.00", "6.50", "20", "35"],
-    ["NAP002", "adidas Originals Samba OG leather sneakers", "100", "7.00", "3000", "20", "43.00", "6.50", "20", "40"],
+    ["NAP001", "Birkenstock Arizona suede sandals", "105", "7.00", "150", "20", "48.00", "6.50", "20", "35"],
+    ["NAP002", "adidas Originals Samba OG leather sneakers", "100", "7.00", "230", "20", "43.00", "6.50", "20", "40"],
   ],
   prices: [
     ["NAP001", "Birkenstock (brand site)", "105", "5.95"],
@@ -321,6 +323,7 @@ function addRow(body, cols, values = [], included = true) {
 function loadSample() {
   document.querySelectorAll(".importer").forEach((panel) => { panel.hidden = true; });
   $("#retailer").value = "Net-a-Porter";
+  $("#weeks").value = "12";
   productsBody.innerHTML = "";
   pricesBody.innerHTML = "";
   SAMPLE.products.forEach((r) => addRow(productsBody, PRODUCT_COLS, r));
@@ -406,7 +409,7 @@ function parseCsv(text) {
 const ALIASES = {
   retailer: ["retailer"], product_code: ["product_code", "code", "sku"],
   product_name: ["product_name", "product", "name"],
-  retail_price: ["retail_price", "price", "shelf_price"], units_sold: ["units_sold", "units"],
+  retail_price: ["retail_price", "price", "shelf_price"], weekly_units: ["weekly_units", "weekly_sales", "units_per_week"],
   bought_in_price: ["bought_in_price", "bought_in", "cost"], shipping_cost: ["shipping_cost", "shipping"],
   vat_rate: ["vat_rate", "vat"], competitor: ["competitor", "seller", "retailer"],
   delivery_charge: ["delivery_charge", "delivery", "delivery_fee"], returns_rate: ["returns_rate", "returns", "return_rate"],
@@ -434,7 +437,7 @@ function mapColumns(table, needed, optional = []) {
 function importInto(kind, text) {
   const table = parseCsv(text);
   if (kind === "products") {
-    const m = mapColumns(table, ["product_code", "product_name", "retail_price", "units_sold", "bought_in_price", "shipping_cost", "vat_rate"],
+    const m = mapColumns(table, ["product_code", "product_name", "retail_price", "weekly_units", "bought_in_price", "shipping_cost", "vat_rate"],
       ["retailer", "delivery_charge", "returns_rate", "target_margin"]);
     if (m.error) return m.error;
     const first = m.rows[0];
@@ -457,7 +460,7 @@ function openImporter(kind) {
   const panel = $(`#import-${kind}`);
   if (!panel.hidden) { panel.hidden = true; return; }
   const example = kind === "products"
-    ? `${PRODUCT_HEADER}\nNet-a-Porter,£,NAP003,Example loafers,450,7.00,800,0.25,190,6.50,0.20,0.40`
+    ? `${PRODUCT_HEADER}\nNet-a-Porter,£,NAP003,Example loafers,450,7.00,60,0.25,190,6.50,0.20,0.40`
     : `${PRICE_HEADER}\nNAP001,Mytheresa,105,0`;
   panel.innerHTML = `
     <p>Paste CSV with a header row, or choose a file. Columns can be in any order, and extra columns are ignored. Rates in the file are fractions (0.20 for 20%). Importing replaces the table.</p>
@@ -521,11 +524,12 @@ function escapeHtml(s) {
 
 // Splits the C++ report into one block per product.
 function parseReport(text) {
-  return text.split(/\n(?=\S)/).filter((b) => b.trim()).map((block) => {
+  return text.split(/\n(?=\S)/).filter((b) => b.trim() && !b.startsWith("Pricing window")).map((block) => {
     const head = block.match(/^(\S+)\s{2}(.*)$/m);
     const breakEven = block.match(/Break-even price: (\S+)/);
     const target = block.match(/Target margin: (\S+) \(price: (\S+)\)/);
     const verdict = block.match(/Verdict: (.*)/);
+    const gcbmNow = block.match(/GCBM now: (.*)/);
     const rec = block.match(/Recommendation: ([\s\S]*)$/);
     return {
       code: head ? head[1] : "",
@@ -534,6 +538,7 @@ function parseReport(text) {
       targetRate: target ? target[1] : "",
       targetText: target ? target[2] : "",
       verdict: verdict ? verdict[1].trim() : "",
+      gcbmNow: gcbmNow ? gcbmNow[1].trim() : "",
       recommendation: rec ? rec[1].trim() : "",
     };
   });
@@ -611,13 +616,13 @@ function run() {
   renderChips();
   const productsCsv = toCsv(PRODUCT_HEADER, productRows);
   const pricesCsv = toCsv(PRICE_HEADER, priceRows);
-  const result = pricing.analyse(productsCsv, pricesCsv);
+  const result = pricing.analyse(productsCsv, pricesCsv, Number($("#weeks").value));
   const out = $("#results");
 
   if (!result.ok) {
     // The C++ error counts CSV lines (header = line 1); show table rows and plain column names instead.
     // Percentages were sent as fractions, so show the value as the user typed it.
-    const names = { retail_price: "price", units_sold: "units sold", bought_in_price: "bought-in price",
+    const names = { retail_price: "price", weekly_units: "weekly sales", bought_in_price: "bought-in price",
       shipping_cost: "fulfilment cost", vat_rate: "VAT %", delivery_charge: "delivery fee",
       returns_rate: "returns %", target_margin: "target margin %" };
     const friendly = result.text
@@ -651,6 +656,7 @@ function run() {
         <h3>${escapeHtml(b.name)}<span class="code">${escapeHtml(b.code)}</span></h3>
         <span class="tag ${verdict.tone}">${verdict.label}</span>
       </div>
+      <p class="now">GCBM at the current price: ${escapeHtml(b.gcbmNow)}</p>
       <p class="rec">${rec}</p>
       ${chart(product, comps, lines, verdict.tone)}
       <div class="caption">What customers pay at each seller, with delivery as the lighter part. ${escapeHtml(product.retailer)}'s bar takes the colour of its recommendation. The lines show what customers would pay at its break-even and target prices: matching a seller left of a line takes ${escapeHtml(product.retailer)} below it.</div>
@@ -664,7 +670,7 @@ function run() {
 
 let timer;
 document.addEventListener("input", (e) => {
-  if (e.target.closest("table.sheet") || e.target.id === "retailer" ) { clearTimeout(timer); timer = setTimeout(run, 150); }
+  if (e.target.closest("table.sheet") || e.target.id === "retailer" || e.target.id === "weeks" ) { clearTimeout(timer); timer = setTimeout(run, 150); }
 });
 document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("click", () => {
   const isProducts = btn.dataset.add === "products";

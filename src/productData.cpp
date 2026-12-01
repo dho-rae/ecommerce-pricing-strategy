@@ -24,12 +24,12 @@ double ProductData::marginRateAt(double price) const {
     return revenueKept > 0.0 ? unitMarginAt(price) / revenueKept : 0.0;
 }
 
-double ProductData::gcbmAt(double price) const {
-    return unitsSold * unitMarginAt(price);
+double ProductData::weeklyGcbmAt(double price) const {
+    return weeklyUnits * unitMarginAt(price);
 }
 
-double ProductData::gcbm() const {
-    return gcbmAt(retailPrice);
+double ProductData::weeklyGcbm() const {
+    return weeklyGcbmAt(retailPrice);
 }
 
 // Solves  margin(p) = rate * revenueKept(p)  for the shelf price p.
@@ -60,7 +60,7 @@ bool ProductData::loadFromCsv(std::istream& in, const std::string& source,
     CsvTable table;
     if (!table.read(in, source, error) ||
         !table.requireColumns({"retailer", "product_code", "product_name", "currency",
-                               "retail_price", "units_sold", "bought_in_price",
+                               "retail_price", "weekly_units", "bought_in_price",
                                "shipping_cost", "vat_rate"},
                               error)) {
         return false;
@@ -73,9 +73,8 @@ bool ProductData::loadFromCsv(std::istream& in, const std::string& source,
         p.productCode = table.text(row, table.column("product_code"));
         p.productName = table.text(row, table.column("product_name"));
         p.currency = table.text(row, table.column("currency"));
-        double units = 0.0;
         if (!table.number(row, "retail_price", 0.0, big, p.retailPrice, error) ||
-            !table.number(row, "units_sold", 0.0, big, units, error) ||
+            !table.number(row, "weekly_units", 0.0, big, p.weeklyUnits, error) ||
             !table.number(row, "bought_in_price", 0.0, big, p.boughtInPrice, error) ||
             !table.number(row, "shipping_cost", 0.0, big, p.shippingCost, error) ||
             !table.number(row, "vat_rate", 0.0, 1.0, p.vatRate, error) ||
@@ -84,7 +83,6 @@ bool ProductData::loadFromCsv(std::istream& in, const std::string& source,
             !table.number(row, "target_margin", 0.0, 0.9, p.targetMargin, error, true)) {
             return false;
         }
-        p.unitsSold = static_cast<int>(units);
         products.push_back(p);
     }
     return true;
