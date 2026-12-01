@@ -3,26 +3,18 @@
 
 bool CompetitorPrice::loadFromCsv(std::istream& in, const std::string& source,
                                   std::vector<CompetitorPrice>& prices, std::string& error) {
-    std::string line;
-    int lineNumber = 1;
-    std::getline(in, line);  // skip the header row
-
-    while (std::getline(in, line)) {
-        ++lineNumber;
-        if (line.empty() || line == "\r") {
-            continue;
-        }
-        std::vector<std::string> f = splitCsvLine(line);
-        if (f.size() != 3) {
-            error = source + ", line " + std::to_string(lineNumber) +
-                    ": expected 3 columns, found " + std::to_string(f.size());
-            return false;
-        }
+    CsvTable table;
+    if (!table.read(in, source, error) ||
+        !table.requireColumns({"product_code", "competitor", "retail_price"}, error)) {
+        return false;
+    }
+    const double big = 1e9;
+    for (const auto& row : table.rows()) {
         CompetitorPrice c;
-        c.productCode = f[0];
-        c.competitor = f[1];
-        if (!parseNumber(f[2], c.retailPrice)) {
-            error = fieldError(source, lineNumber, f[2], "retail_price");
+        c.productCode = table.text(row, table.column("product_code"));
+        c.competitor = table.text(row, table.column("competitor"));
+        if (!table.number(row, "retail_price", 0.0, big, c.retailPrice, error) ||
+            !table.number(row, "delivery_charge", 0.0, big, c.deliveryCharge, error, true)) {
             return false;
         }
         prices.push_back(c);

@@ -1,6 +1,6 @@
-product_code,competitor,retail_price
-NAP001,Birkenstock (brand site),105
-NAP001,Selfridges,105
-NAP002,adidas (brand site),95
-NAP002,JD Sports,95
-NAP002,Selfridges,94.99
+product_code,competitor,retail_price,delivery_charge
+NAP001,Birkenstock (brand site),105,5.95
+NAP001,Selfridges,105,5.95
+NAP002,adidas (brand site),95,0
+NAP002,JD Sports,95,0
+NAP002,Selfridges,94.99,5.95

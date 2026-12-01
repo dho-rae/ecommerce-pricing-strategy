@@ -64,11 +64,44 @@ int main() {
               loaded[0].retailer == "Shop" && near(loaded[0].gcbm(), 250.0),
           "product CSV loads and computes GCBM");
 
-    std::istringstream bad("header\nA1,Shop,abc\n");
+    std::istringstream bad("product_code,competitor,retail_price\nA1,Shop,abc\n");
     std::vector<CompetitorPrice> prices;
     check(!CompetitorPrice::loadFromCsv(bad, "prices", prices, error) &&
               error == "prices, line 2: 'abc' is not a valid retail_price",
           "bad price is reported with its line and column");
+
+    std::istringstream missing("product_code,price\nA1,10\n");
+    prices.clear();
+    check(!CompetitorPrice::loadFromCsv(missing, "prices", prices, error) &&
+              error == "prices is missing the column(s): competitor, retail_price",
+          "missing columns are named");
+
+    std::istringstream reordered("delivery_charge,retail_price,competitor,product_code\n"
+                                 "3.99,95,JD,A1\n");
+    prices.clear();
+    check(CompetitorPrice::loadFromCsv(reordered, "prices", prices, error) &&
+              prices.size() == 1 && near(prices[0].customerPays(), 98.99),
+          "columns can come in any order; customer pays includes delivery");
+
+    // Delivery income, payment fees and target margin.
+    ProductData q = sample();
+    q.deliveryCharge = 6.0;    // customer pays 126 in total
+    q.paymentFeeRate = 0.025;  // fee 3.15
+    // net = 126 / 1.2 = 105; margin = 105 - 3.15 - 50 - 10 = 41.85
+    check(near(q.unitMarginAt(120.0), 41.85), "delivery income and payment fees are counted");
+    check(near(q.marginRateAt(120.0), 41.85 / 105.0), "margin rate is a share of net revenue");
+    check(near(q.unitMarginAt(q.breakEvenPrice()), 0.0), "break-even includes delivery and fees");
+    q.targetMargin = 0.30;
+    check(near(q.marginRateAt(q.targetPrice()), 0.30), "target price hits the target margin");
+
+    std::istringstream outOfRange(
+        "retailer,product_code,product_name,currency,retail_price,units_sold,"
+        "bought_in_price,shipping_cost,vat_rate,target_margin\n"
+        "Shop,A1,Widget,£,60,10,20,5,0.2,30\n");
+    loaded.clear();
+    check(!ProductData::loadFromCsv(outOfRange, "test", loaded, error) &&
+              error == "test, line 2: '30' is not a valid target_margin",
+          "a target margin given as 30 rather than 0.30 is rejected");
 
     std::cout << (failures == 0 ? "All tests passed.\n" : "Some tests failed.\n");
     return failures == 0 ? 0 : 1;

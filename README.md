@@ -24,65 +24,76 @@ In 2026 I also fixed the build and the original recommendation logic, and replac
 
 ## The question behind it
 
-Matching a cheaper competitor lowers the margin on every unit, so it's only worth doing if the lower price brings in enough extra sales to make up the difference. The tool doesn't try to guess how customers will react. Instead it works out the tipping point: **how much would unit sales need to rise before matching pays off?** The person making the pricing decision can then judge whether that rise is realistic.
+Matching a cheaper competitor lowers the margin on every unit, so it's only worth doing if the lower price brings in enough extra sales to make up the difference, and if the margin that's left still meets the retailer's target. The tool compares what customers actually pay, including delivery. It doesn't try to guess how customers will react. Instead it works out the tipping point: **how much would unit sales need to rise before matching pays off?** The person making the pricing decision can then judge whether that rise is realistic.
 
 ## How it decides
 
-For each product:
+For each product, at a given shelf price:
 
 ```
-GCBM = units sold × (price ÷ (1 + VAT) − bought-in price − shipping cost)
+customer pays  = shelf price + delivery charge
+net revenue    = customer pays ÷ (1 + VAT)
+unit margin    = net revenue − card fee × customer pays − bought-in price − shipping cost
+margin rate    = unit margin ÷ net revenue
+GCBM           = units sold × unit margin
 ```
 
-Shelf prices include VAT, so VAT is taken off before costs are subtracted. The recommendation then follows these rules:
+Prices include VAT, so VAT is taken off before costs are subtracted. Card fees are charged on the full amount the customer pays. Delivery is treated per unit, as if each order holds one item. The **break-even price** is the shelf price where the unit margin reaches zero, and the **target price** is the lowest shelf price that meets the target margin.
 
-| Situation | Recommendation |
-|---|---|
-| The retailer loses money at its current price | Show the break-even price. If that's above every competitor's price, say the costs need reviewing, because changing the price alone won't fix it. |
-| The retailer already matches or beats the cheapest competitor | Keep the price. |
-| Matching the cheapest competitor would mean selling below break-even | Hold the price. |
-| Matching is still profitable per unit | Show the GCBM the retailer would lose at current volume, and the minimum rise in unit sales needed for matching to be worth it. |
+To match a competitor, the retailer would set its shelf price so customers pay the same total as at that competitor, delivery included. The tool compares against the competitor where customers pay least, and gives one of five verdicts:
+
+| Verdict | When | What the tool says |
+|---|---|---|
+| **Review costs** | The retailer loses money at its current price | The break-even price, and whether customers would still pay more than at the cheapest competitor. If they would, changing the price alone won't fix it. |
+| **Already competitive** | Customers already pay no more at the retailer than anywhere else | Keep the price, and flag it if the margin is below target. |
+| **Don't match** | Matching would mean a price below break-even, or below the target price | Hold the price, with the margin matching would leave. |
+| **Can match** | Matching keeps the margin at or above target | The GCBM lost at current volume, and the minimum rise in unit sales needed for matching to pay off. |
+| **No competitors** | No competitor prices are included for the product | No change suggested. |
 
 ## Data
 
 All prices are in pounds sterling and include 20% UK VAT.
 
-- **Shelf prices are real.** They are full (non-sale) list prices for core colourways on public UK product pages in December 2026 (see [Price sources](#price-sources)). Prices change and vary by colourway, so treat them as a snapshot. Mr Porter is left out because it belongs to the same group as Net-a-Porter.
-- **Units sold, bought-in prices and shipping costs are illustrative.** Retailers don't publish these, so I chose plausible values to show the method. Bought-in prices assume a typical wholesale price of a little under half the shelf price, and shipping is a flat £6.50 per unit.
+- **Shelf prices and delivery charges are real.** They are full (non-sale) list prices for core colourways and standard UK delivery for a single pair, from public pages in December 2026 (see [Sources](#sources)). Prices change and vary by colourway, so treat them as a snapshot. Delivery is the standard non-member rate for a single pair, so it's free where the price already passes a retailer's free-delivery threshold. Mr Porter is left out because it belongs to the same group as Net-a-Porter.
+- **Units sold, bought-in prices, shipping costs, card fees and target margins are illustrative.** Retailers don't publish these, so I chose plausible values to show the method. Bought-in prices assume a typical wholesale price of a little under half the shelf price, shipping is a flat £6.50 per unit, and card fees are 2%.
 
-| File | Columns |
-|---|---|
-| `data/retailer_products.csv` | `retailer, product_code, product_name, currency, retail_price, units_sold, bought_in_price, shipping_cost, vat_rate` |
-| `data/competitor_prices.csv` | `product_code, competitor, retail_price` |
+Columns are matched by name, so they can come in any order. Rates are fractions (0.20 for 20%).
+
+| File | Required columns | Optional columns (default 0) |
+|---|---|---|
+| `data/retailer_products.csv` | `retailer, product_code, product_name, currency, retail_price, units_sold, bought_in_price, shipping_cost, vat_rate` | `delivery_charge, payment_fee_rate, target_margin` |
+| `data/competitor_prices.csv` | `product_code, competitor, retail_price` | `delivery_charge` |
 
 ## Results
 
 ```
 NAP001  Birkenstock Arizona suede sandals
-  Units sold: 2000   Break-even price: £65.40
+  Units sold: 2000   Break-even price: £60.01   Target margin: 35.0% (price: £97.47)
 
-  Seller                         Price    Net-a-Porter GCBM*
-  Net-a-Porter                £105.00           £66,000.00
-  Birkenstock (brand site)    £105.00           £66,000.00
-  Selfridges                  £105.00           £66,000.00
-  * GCBM Net-a-Porter would make selling at that price, with volume unchanged.
+  Seller                          Price  Delivery Customer pays  Margin*          GCBM*
+  Net-a-Porter                  £105.00     £7.00       £112.00    39.2%     £73,186.67
+  Birkenstock (brand site)      £105.00     £5.95       £110.95    38.7%     £71,478.67
+  Selfridges                    £105.00     £5.95       £110.95    38.7%     £71,478.67
+  * Net-a-Porter's margin and GCBM if customers paid the same as at that seller, with volume unchanged.
 
-  Recommendation: keep the price. Net-a-Porter already matches or beats the cheapest competitor (Birkenstock (brand site), £105.00).
+  Verdict: Can match
+  Recommendation: Customers pay £1.05 more at Net-a-Porter than at Birkenstock (brand site), which charges £110.95 including delivery. Matching them means a price of £103.95, keeping the margin at 38.7%, above the 35.0% target. It would cut GCBM by £1,708.00 at current volume, so it pays off only if unit sales rise by at least 2.4%.
 
 NAP002  adidas Originals Samba OG leather sneakers
-  Units sold: 3000   Break-even price: £59.40
+  Units sold: 3000   Break-even price: £53.86   Target margin: 40.0% (price: £96.12)
 
-  Seller                         Price    Net-a-Porter GCBM*
-  Net-a-Porter                £100.00          £101,500.00
-  adidas (brand site)          £95.00           £89,000.00
-  JD Sports                    £95.00           £89,000.00
-  Selfridges                   £94.99           £88,975.00
-  * GCBM Net-a-Porter would make selling at that price, with volume unchanged.
+  Seller                          Price  Delivery Customer pays  Margin*          GCBM*
+  Net-a-Porter                  £100.00     £7.00       £107.00    42.1%    £112,580.00
+  adidas (brand site)            £95.00     £0.00        £95.00    35.1%     £83,300.00
+  JD Sports                      £95.00     £0.00        £95.00    35.1%     £83,300.00
+  Selfridges                     £94.99     £5.95       £100.94    38.8%     £97,793.60
+  * Net-a-Porter's margin and GCBM if customers paid the same as at that seller, with volume unchanged.
 
-  Recommendation: Net-a-Porter is £5.01 above the cheapest competitor (Selfridges, £94.99). Matching them would cut GCBM by £12,525.00 at current volume, so it only pays off if unit sales rise by at least 14.1%. Hold the price unless there is evidence of that much demand.
+  Verdict: Don't match
+  Recommendation: Customers pay £12.00 more at Net-a-Porter than at adidas (brand site), which charges £95.00 including delivery. Matching them means a price of £88.00, which cuts the margin to 35.1%, below the 40.0% target. Hold the price unless the target can flex.
 ```
 
-The Birkenstock costs the same everywhere, which is what you'd expect from a brand that keeps a tight grip on its retail prices. Net-a-Porter charges £5 more than everyone else for the Samba. Matching that price would only pay off if it brought in roughly one extra sale for every seven it already makes.
+Net-a-Porter's £7 delivery charge changes the picture. On the Birkenstock, the shelf price matches everyone at £105, but customers pay £1.05 more in total. Closing that gap keeps the margin well above the 35% target and would pay for itself with a 2.4% rise in sales, so it's a reasonable match. On the Samba, adidas and JD Sports both deliver for free, so customers pay £12 more at Net-a-Porter. Matching would pull the margin down to 35.1%, below the 40% target, so the advice is to hold.
 
 ## How to run
 
@@ -125,9 +136,9 @@ data/                  input files
 
 ## Limitations
 
-- The costs and volumes are made up, so the GCBM figures show how the method works, not Net-a-Porter's real margins.
+- The costs, fees, targets and volumes are made up, so the GCBM figures show how the method works, not Net-a-Porter's real margins.
 - The tool uses current volume as its baseline and doesn't model demand. The uplift figure is a threshold to test against, not a forecast.
-- It only compares against the cheapest competitor. Delivery charges, returns, discount codes and loyalty schemes all change what a customer actually pays, and none of them are included.
+- It only compares against the competitor where customers pay least. Returns, discount codes, loyalty schemes and free-delivery thresholds all change what a customer actually pays, and none of them are included.
 - Competitor prices are entered by hand or imported as CSV; the tool doesn't collect them. In practice they'd come from a price-monitoring service such as Price2Spy, which is how my original Excel version was fed. A CSV export from such a tool can be imported into the demo once its columns are named to match.
 - The CSV reader is deliberately simple. It expects a header row and no commas inside fields.
 
@@ -137,15 +148,18 @@ data/                  input files
 - **The recommendations hold up.** The original told one product to move to a price that still lost money. It told another to cut its price by 25%, which at constant volume would have more than halved its GCBM.
 - **The labels are honest.** Figures labelled "competitor GCBM" were really the retailer's own margin at each competitor's price. The competitor data now holds only a price, and the output says whose GCBM is shown.
 - **VAT is handled correctly.** It's now removed from the shelf price (`price ÷ 1.2`), not taken off as a flat 21%.
+- **Target margin, delivery and card fees.** The original only knew shelf price, VAT and costs. Products can now carry a target margin, which mirrors the margin targets in my original Excel workflow, and the comparison uses what customers pay including delivery, with card fees taken off the margin.
+- **Columns are matched by name.** Input files are read by header, so columns can come in any order and new optional columns don't break old files.
 - **Errors are return values, not exceptions.** Parsing reports problems through return values, which keeps the control flow explicit and lets the same code compile for the browser, where the WebAssembly C++ library has no exception support.
 - **New:** shared CSV parsing with input validation, a Makefile, tests, automated builds, a live browser demo and real shelf prices.
 
-## Price sources
+## Sources
 
-Full-price UK list prices, checked December 2026:
+Full-price UK list prices and standard UK delivery charges, checked December 2026:
 
 - Birkenstock Arizona suede: [Net-a-Porter](https://www.net-a-porter.com/en-gb/shop/product/birkenstock/shoes/flat/arizona-suede-sandals/1647597332475042), [Birkenstock UK](https://www.birkenstock.com/gb/arizona-suede-leather/arizona-core-suedeleather-0-eva-u.html), [Selfridges](https://www.selfridges.com/GB/en/product/birkenstock-arizona-two-strap-suede-sandals_R04623016/)
 - adidas Samba OG: [Net-a-Porter](https://www.net-a-porter.com/en-gb/shop/product/0400663564923), [adidas UK](https://www.adidas.co.uk/-/B75806.html), [JD Sports](https://www.jdsports.co.uk/product/red-adidas-originals-samba-og-shoes/19692537/), [Selfridges](https://www.selfridges.com/GB/en/product/adidas-samba-og-logo-print-leather-low-top-trainers_R04213117)
+- Delivery: Net-a-Porter £7 (shown on its product pages), [Birkenstock UK](https://www.birkenstock.com/gb/shipping/customer-service-shipping/) £5.95, Selfridges £5.95 (shown on its product pages), adidas UK free over £40 ([Tom's Guide](https://www.tomsguide.com/coupons/adidas-uk)), [JD Sports](https://www.jdsports.co.uk/page/faqs/orders-and-delivery/?eq=7) free above its order threshold
 
 ## Licence
 

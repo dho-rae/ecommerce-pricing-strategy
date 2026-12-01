@@ -1,10 +1,24 @@
 #include "productData.hpp"
 #include "csv.hpp"
 
+#include <limits>
+
+double ProductData::customerPaysAt(double price) const {
+    return price + deliveryCharge;
+}
+
+double ProductData::netRevenueAt(double price) const {
+    return customerPaysAt(price) / (1.0 + vatRate);
+}
 
 double ProductData::unitMarginAt(double price) const {
-    double priceExVat = price / (1.0 + vatRate);
-    return priceExVat - boughtInPrice - shippingCost;
+    double paymentFee = paymentFeeRate * customerPaysAt(price);
+    return netRevenueAt(price) - paymentFee - boughtInPrice - shippingCost;
+}
+
+double ProductData::marginRateAt(double price) const {
+    double net = netRevenueAt(price);
+    return net > 0.0 ? unitMarginAt(price) / net : 0.0;
 }
 
 double ProductData::gcbmAt(double price) const {
@@ -15,48 +29,56 @@ double ProductData::gcbm() const {
     return gcbmAt(retailPrice);
 }
 
+// Solves  margin(p) = rate * netRevenue(p)  for the shelf price p.
+// With T = p + delivery (what the customer pays):
+//   T / (1 + VAT) - fee * T - costs = rate * T / (1 + VAT)
+//   T = costs / ((1 - rate) / (1 + VAT) - fee)
+double ProductData::priceForMargin(double rate) const {
+    double keptPerPound = (1.0 - rate) / (1.0 + vatRate) - paymentFeeRate;
+    if (keptPerPound <= 0.0) {
+        return std::numeric_limits<double>::infinity();  // no price can reach this margin
+    }
+    return (boughtInPrice + shippingCost) / keptPerPound - deliveryCharge;
+}
+
 double ProductData::breakEvenPrice() const {
-    return (boughtInPrice + shippingCost) * (1.0 + vatRate);
+    return priceForMargin(0.0);
+}
+
+double ProductData::targetPrice() const {
+    return priceForMargin(targetMargin);
 }
 
 bool ProductData::loadFromCsv(std::istream& in, const std::string& source,
                               std::vector<ProductData>& products, std::string& error) {
-    std::string line;
-    int lineNumber = 1;
-    std::getline(in, line);  // skip the header row
+    CsvTable table;
+    if (!table.read(in, source, error) ||
+        !table.requireColumns({"retailer", "product_code", "product_name", "currency",
+                               "retail_price", "units_sold", "bought_in_price",
+                               "shipping_cost", "vat_rate"},
+                              error)) {
+        return false;
+    }
 
-    while (std::getline(in, line)) {
-        ++lineNumber;
-        if (line.empty() || line == "\r") {
-            continue;
-        }
-        std::vector<std::string> f = splitCsvLine(line);
-        if (f.size() != 9) {
-            error = source + ", line " + std::to_string(lineNumber) +
-                    ": expected 9 columns, found " + std::to_string(f.size());
+    const double big = 1e9;
+    for (const auto& row : table.rows()) {
+        ProductData p;
+        p.retailer = table.text(row, table.column("retailer"));
+        p.productCode = table.text(row, table.column("product_code"));
+        p.productName = table.text(row, table.column("product_name"));
+        p.currency = table.text(row, table.column("currency"));
+        double units = 0.0;
+        if (!table.number(row, "retail_price", 0.0, big, p.retailPrice, error) ||
+            !table.number(row, "units_sold", 0.0, big, units, error) ||
+            !table.number(row, "bought_in_price", 0.0, big, p.boughtInPrice, error) ||
+            !table.number(row, "shipping_cost", 0.0, big, p.shippingCost, error) ||
+            !table.number(row, "vat_rate", 0.0, 1.0, p.vatRate, error) ||
+            !table.number(row, "delivery_charge", 0.0, big, p.deliveryCharge, error, true) ||
+            !table.number(row, "payment_fee_rate", 0.0, 0.5, p.paymentFeeRate, error, true) ||
+            !table.number(row, "target_margin", 0.0, 0.9, p.targetMargin, error, true)) {
             return false;
         }
-
-        ProductData p;
-        p.retailer = f[0];
-        p.productCode = f[1];
-        p.productName = f[2];
-        p.currency = f[3];
-
-        const char* columns[] = {"retail_price", "units_sold", "bought_in_price",
-                                 "shipping_cost", "vat_rate"};
-        double values[5];
-        for (int k = 0; k < 5; ++k) {
-            if (!parseNumber(f[4 + k], values[k])) {
-                error = fieldError(source, lineNumber, f[4 + k], columns[k]);
-                return false;
-            }
-        }
-        p.retailPrice = values[0];
-        p.unitsSold = static_cast<int>(values[1]);
-        p.boughtInPrice = values[2];
-        p.shippingCost = values[3];
-        p.vatRate = values[4];
+        p.unitsSold = static_cast<int>(units);
         products.push_back(p);
     }
     return true;
