@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%272%27 width=%2710%27 height=%274%27 fill=%27%23B5302F%27/%3E%3Crect x=%271%27 y=%279%27 width=%2714%27 height=%274%27 fill=%27%239AA0A6%27/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%272%27 width=%2710%27 height=%274%27 fill=%27%231E7B46%27/%3E%3Crect x=%271%27 y=%279%27 width=%2714%27 height=%274%27 fill=%27%239AA0A6%27/%3E%3C/svg%3E">
 <title>Competitive Pricing Check</title>
 <meta name="description" content="Try a C++ competitive pricing tool in your browser, compiled to WebAssembly.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,16 +19,19 @@
     --ink-3: #7c7c7c;
     --rule: #d9d9d9;
     --rule-soft: #ededed;
-    --accent: #B5302F;
+    --good: #1E7B46;      /* Already competitive */
+    --caution: #D9901A;   /* Don't match */
+    --bad: #B3261E;       /* Review costs */
+    --none: #6b6b6b;      /* No competitors */
     --other: #9AA0A6;
-    --focus: #B5302F;
+    --focus: #1a5fb4;
     --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; min-width: 0; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font); }
   a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  a:hover { color: var(--accent); }
+  a:hover { color: var(--ink-2); }
 
   .bar { background: var(--ink); color: #fff; }
   .bar .inner { max-width: 1240px; margin: 0 auto; padding: 12px 28px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px; }
@@ -38,10 +41,9 @@
   .bar a:hover { opacity: 1; color: #fff; text-decoration: underline; }
 
   main { max-width: 1240px; margin: 0 auto; padding: 36px 28px 56px; }
-  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 28px; border-bottom: 2px solid var(--ink); margin-bottom: 28px; }
+  .intro { display: grid; gap: 16px; padding-bottom: 28px; border-bottom: 2px solid var(--ink); margin-bottom: 28px; }
   h1 { font-stretch: 78%; font-weight: 800; font-size: clamp(36px, 5vw, 56px); line-height: 1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
-  .intro p { margin: 0; color: var(--ink-2); max-width: 60ch; }
-  @media (max-width: 800px) { .intro { grid-template-columns: 1fr; gap: 14px; } }
+  .intro p { margin: 0; color: var(--ink-2); max-width: 68ch; font-size: 17px; }
 
   .layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
   @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
@@ -67,15 +69,15 @@
   table.sheet td + td { border-left: 1px solid var(--rule-soft); }
   table.sheet input { width: 100%; border: 0; background: transparent; padding: 9px 8px; border-radius: 0; }
   table.sheet input:hover { background: #fafafa; }
-  table.sheet input:focus { background: #fff5f4; outline: none; box-shadow: inset 0 -2px 0 var(--accent); }
+  table.sheet input:focus { background: #f5f5f5; outline: none; box-shadow: inset 0 -2px 0 var(--ink); }
   table.sheet input.num { text-align: right; min-width: 64px; }
   table.sheet input.wide { min-width: 210px; }
   table.sheet input.code { min-width: 70px; }
   td.del-cell { width: 34px; text-align: center; }
   .row-del { border: 0; padding: 6px 8px; color: var(--ink-3); font-size: 17px; line-height: 1; background: none; }
-  .row-del:hover { color: var(--accent); background: none; }
+  .row-del:hover { color: var(--ink); background: none; }
   .add-row { margin-top: 10px; font-size: 14px; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
-  .add-row:hover { background: none; color: var(--accent); }
+  .add-row:hover { background: none; color: var(--ink-2); }
 
   .table-actions { display: flex; gap: 20px; flex-wrap: wrap; align-items: baseline; }
   .copied { font-size: 13px; color: var(--ink-3); }
@@ -86,18 +88,18 @@
   .importer textarea { width: 100%; min-height: 120px; font: 13px/1.45 var(--mono); border: 1px solid var(--rule); padding: 8px; resize: vertical; }
   .importer .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
   .importer .msg { font-size: 14px; }
-  .importer .msg.bad { color: var(--accent); }
+  .importer .msg.bad { color: var(--bad); }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
   .chip { font-size: 13px; padding: 5px 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; }
   .chip:hover { background: #333; color: #fff; }
   .chip[aria-pressed="false"] { background: var(--paper); color: var(--ink-3); border-color: var(--rule); text-decoration: line-through; }
   .chip[aria-pressed="false"]:hover { color: var(--ink); background: var(--paper); }
   table.sheet th.use, td.use-cell { width: 44px; text-align: center; }
-  td.use-cell input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  td.use-cell input { width: 16px; height: 16px; accent-color: var(--ink); cursor: pointer; }
   tr.off td input:not([type=checkbox]) { color: var(--ink-3); text-decoration: line-through; }
   .results h2 { margin-bottom: 14px; }
   .loading { color: var(--ink-3); font-size: 14px; }
-  .error { border-left: 4px solid var(--accent); padding: 10px 14px; background: #fbf1f0; margin-bottom: 18px; }
+  .error { border-left: 4px solid var(--bad); padding: 10px 14px; background: #fbf1f0; margin-bottom: 18px; }
   .error b { display: block; }
 
   .product { padding: 18px 0 22px; border-top: 1px solid var(--ink); }
@@ -108,7 +110,13 @@
   .tag { flex: none; position: relative; padding: 6px 12px 6px 22px; font-size: 14px; font-weight: 700; color: #fff; background: var(--ink);
          clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); white-space: nowrap; }
   .tag::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--paper); }
-  .tag.act { background: var(--accent); }
+  .tag.good { background: var(--good); }
+  .tag.caution { background: var(--caution); color: var(--ink); }
+  .tag.bad { background: var(--bad); }
+  .tag.none { background: var(--none); }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink-2); margin: -4px 0 14px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 10px; height: 10px; display: inline-block; }
   .rec { margin: 10px 0 12px; color: var(--ink-2); font-size: 15px; }
   svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
   svg.chart text { fill: var(--ink-2); font: 12px var(--font); }
@@ -199,6 +207,11 @@
 
     <section class="results" aria-labelledby="results-title" aria-live="polite">
       <h2 id="results-title">Recommendations</h2>
+      <div class="legend" aria-hidden="true">
+        <span><i style="background:var(--good)"></i>Already competitive</span>
+        <span><i style="background:var(--caution)"></i>Don't match</span>
+        <span><i style="background:var(--bad)"></i>Review costs</span>
+      </div>
       <p class="loading" id="status">Loading…</p>
       <div id="results"></div>
       <details class="raw" id="raw-wrap" hidden>
@@ -526,10 +539,10 @@ function parseReport(text) {
 
 // A short verdict for the price tag, read from the C++ recommendation.
 function verdictFor(text) {
-  if (/loses money/.test(text)) return { label: "Review costs", act: true };
-  if (/^keep the price/i.test(text)) return { label: "Already competitive", act: false };
-  if (/^no competitor/i.test(text)) return { label: "No competitors", act: false };
-  return { label: "Don't match", act: false };
+  if (/loses money/.test(text)) return { label: "Review costs", tone: "bad" };
+  if (/^keep the price/i.test(text)) return { label: "Already competitive", tone: "good" };
+  if (/^no competitor/i.test(text)) return { label: "No competitors", tone: "none" };
+  return { label: "Don't match", tone: "caution" };
 }
 
 function niceMax(v) {
@@ -538,9 +551,9 @@ function niceMax(v) {
   return 10 * step;
 }
 
-// Horizontal bars of shelf price by seller, the retailer in the accent colour,
+// Horizontal bars of shelf price by seller, the retailer in its verdict colour,
 // with the break-even price as a reference line.
-function chart(product, competitorRows, breakEven) {
+function chart(product, competitorRows, breakEven, tone) {
   const cur = product.currency;
   const sellers = [{ name: product.retailer, price: Number(product.price), self: true },
     ...competitorRows.map((r) => ({ name: r[1], price: Number(r[2]), self: false }))];
@@ -565,7 +578,7 @@ function chart(product, competitorRows, breakEven) {
     const y = top + i * rowH + (rowH - barH) / 2;
     const w = Math.max(0, x(s.price) - labelW);
     const r = Math.min(4, w);
-    const fill = s.self ? "var(--accent)" : "var(--other)";
+    const fill = s.self ? `var(--${tone})` : "var(--other)";
     const path = `M${labelW},${y} h${w - r} a${r},${r} 0 0 1 ${r},${r} v${barH - 2 * r} a${r},${r} 0 0 1 -${r},${r} h-${w - r} z`;
     svg += `<g class="row"><title>${escapeHtml(s.name)}: ${fmt(cur, s.price)}</title>`;
     svg += `<text x="${labelW - 10}" y="${y + barH / 2 + 4}" text-anchor="end" class="${s.self ? "label-strong" : ""}">${escapeHtml(s.name.length > 22 ? s.name.slice(0, 21) + "…" : s.name)}</text>`;
@@ -614,11 +627,11 @@ function run() {
     return `<article class="product">
       <div class="product-head">
         <h3>${escapeHtml(b.name)}<span class="code">${escapeHtml(b.code)}</span></h3>
-        <span class="tag ${verdict.act ? "act" : ""}">${verdict.label}</span>
+        <span class="tag ${verdict.tone}">${verdict.label}</span>
       </div>
       <p class="rec">${rec}</p>
-      ${chart(product, comps, breakEven)}
-      <div class="caption">Shelf price by seller, including VAT. ${escapeHtml(product.retailer)} in red.</div>
+      ${chart(product, comps, breakEven, verdict.tone)}
+      <div class="caption">Shelf price by seller, including VAT. ${escapeHtml(product.retailer)}'s bar takes the colour of its recommendation.</div>
     </article>`;
   }).join("") || `<p class="hint">Add a product to see results.</p>`;
 
