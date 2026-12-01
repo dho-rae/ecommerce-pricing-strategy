@@ -11,7 +11,7 @@ You give it a retailer's sales and cost figures for each product, plus the price
 
 ## Why I built it
 
-This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I chose it because it let me explore a problem I'd worked on as a data analyst at an online retailer, where I built a competitor pricing check for one of its sales channels. Competitor prices came from Price2Spy, a price-monitoring service. I calculated margins in Excel, tracked them against predetermined margin targets, and shared the results through AWS QuickSight dashboards. This project isn't a copy of that tool: it's a separate, general-purpose take on the same question, built from scratch around public data.
+This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I chose it because it grew out of competitor pricing work I did as a data analyst at an online retailer. There, competitor prices came from Price2Spy, a price-monitoring service. I calculated margins in Excel, tracked them against predetermined margin targets, and shared the results through AWS QuickSight dashboards. This project isn't a copy of that work. It's a standalone, general-purpose take on the same problem, built from scratch around public data.
 
 That workflow did its job, but it had weak spots. It depended on manual updates and on spreadsheet formulas that were easy to break, and it showed where the retailer's prices differed from competitors' without saying what to do about it. Building this project in C++, and refining it in 2026, let me design around those weaknesses from the start:
 
@@ -147,7 +147,7 @@ data/                  input files
 - The costs, returns, targets and weekly sales are made up, so the GCBM figures show how the method works, not Net-a-Porter's real margins.
 - The tool uses current weekly sales as its baseline and doesn't model demand, stock or seasonality. The uplift figure is a threshold to test against, not a forecast.
 - It only compares against the competitor where customers pay least. Returns, discount codes, loyalty schemes and free-delivery thresholds all change what a customer actually pays, and none of them are included.
-- Competitor prices are entered by hand or imported as CSV; the tool doesn't collect them. In practice they'd come from a price-monitoring service such as Price2Spy, which is how the pricing check I built at work was fed. A CSV export from such a tool can be imported into the demo once its columns are named to match.
+- Competitor prices are entered by hand or imported as CSV; the tool doesn't collect them. In practice they'd come from a price-monitoring service such as Price2Spy, which is how my pricing work as an analyst was fed. A CSV export from such a tool can be imported into the demo once its columns are named to match.
 - The CSV reader is deliberately simple. It expects a header row and no commas inside fields.
 
 ## What changed in the 2026 rework
