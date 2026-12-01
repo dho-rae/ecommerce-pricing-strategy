@@ -3,196 +3,187 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%272%27 width=%2710%27 height=%274%27 rx=%271%27 fill=%27%23B5302F%27/%3E%3Crect x=%271%27 y=%279%27 width=%2714%27 height=%274%27 rx=%271%27 fill=%27%239AA0A6%27/%3E%3C/svg%3E">
-<title>Competitive Pricing Check: live demo</title>
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 16 16%27%3E%3Crect x=%271%27 y=%272%27 width=%2710%27 height=%274%27 fill=%27%23B5302F%27/%3E%3Crect x=%271%27 y=%279%27 width=%2714%27 height=%274%27 fill=%27%239AA0A6%27/%3E%3C/svg%3E">
+<title>Competitive Pricing Check</title>
 <meta name="description" content="Try a C++ competitive pricing tool in your browser, compiled to WebAssembly.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&display=swap" rel="stylesheet">
 <style>
   :root {
-    --surface: #ffffff;
-    --panel: #f6f6f4;
-    --line: #e3e3df;
-    --grid: #ececea;
-    --ink: #1c1c1c;
-    --ink-2: #55585c;
-    --ink-3: #7a7e83;
+    color-scheme: light;
+    --paper: #ffffff;
+    --ink: #111111;
+    --ink-2: #4a4a4a;
+    --ink-3: #7c7c7c;
+    --rule: #d9d9d9;
+    --rule-soft: #ededed;
     --accent: #B5302F;
-    --accent-ink: #9c2726;
     --other: #9AA0A6;
-    --focus: #1a5fb4;
-    --error-bg: #fbeceb;
-    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --focus: #B5302F;
+    --font: "Archivo", "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, Menlo, Consolas, monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --surface: #161718;
-      --panel: #1f2022;
-      --line: #34363a;
-      --grid: #2a2c2f;
-      --ink: #ececea;
-      --ink-2: #b4b7bb;
-      --ink-3: #8d9196;
-      --accent: #E26B67;
-      --accent-ink: #f08a86;
-      --other: #80868B;
-      --focus: #7fb0ff;
-      --error-bg: #3a1f1e;
-    }
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; background: var(--surface); color: var(--ink);
-    font: 15px/1.55 var(--sans);
-  }
-  a { color: inherit; text-underline-offset: 3px; }
-  a:hover { color: var(--accent-ink); }
-  .wrap { max-width: 1240px; margin: 0 auto; padding: 40px 28px 64px; }
+  * { box-sizing: border-box; min-width: 0; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.5 var(--font); }
+  a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+  a:hover { color: var(--accent); }
 
-  header { display: grid; gap: 10px; max-width: 760px; margin-bottom: 32px; }
-  .eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
-  h1 { font-size: 32px; line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
-  .lede { color: var(--ink-2); margin: 0; font-size: 16px; }
-  .links { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ink-2); }
+  .bar { background: var(--ink); color: #fff; }
+  .bar .inner { max-width: 1240px; margin: 0 auto; padding: 12px 28px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14px; }
+  .bar b { font-weight: 700; letter-spacing: .01em; }
+  .bar nav { display: flex; gap: 20px; flex-wrap: wrap; }
+  .bar a { color: #fff; text-decoration: none; opacity: .85; }
+  .bar a:hover { opacity: 1; color: #fff; text-decoration: underline; }
 
-  .layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; align-items: start; }
-  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+  main { max-width: 1240px; margin: 0 auto; padding: 36px 28px 56px; }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; align-items: end; padding-bottom: 28px; border-bottom: 2px solid var(--ink); margin-bottom: 28px; }
+  h1 { font-stretch: 78%; font-weight: 800; font-size: clamp(36px, 5vw, 56px); line-height: 1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+  .intro p { margin: 0; color: var(--ink-2); max-width: 60ch; }
+  @media (max-width: 800px) { .intro { grid-template-columns: 1fr; gap: 14px; } }
 
-  section h2 { font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 12px; font-weight: 600; }
-  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
-  .card + .card { margin-top: 18px; }
-  .card h3 { margin: 0 0 4px; font-size: 16px; }
-  .hint { margin: 0 0 12px; color: var(--ink-3); font-size: 13px; }
+  .layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
 
-  .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 18px; }
-  .toolbar label { font-size: 14px; color: var(--ink-2); }
-  select, button, input {
-    font: inherit; color: var(--ink); background: var(--surface);
-    border: 1px solid var(--line); border-radius: 6px;
-  }
-  select { padding: 6px 10px; }
-  button { padding: 6px 12px; cursor: pointer; }
-  button:hover { border-color: var(--ink-3); }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  h2 { font-stretch: 85%; font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+  .note { color: var(--ink-3); font-size: 14px; margin: 0 0 14px; }
 
-  .table-scroll { overflow-x: auto; }
-  table.edit { border-collapse: collapse; width: 100%; font-size: 13px; }
-  table.edit th { text-align: left; font-weight: 600; color: var(--ink-2); padding: 0 4px 6px; white-space: nowrap; }
-  table.edit td { padding: 2px; }
-  table.edit input { width: 100%; min-width: 56px; padding: 5px 6px; border-radius: 4px; }
-  table.edit input.num { text-align: right; font-variant-numeric: tabular-nums; }
-  table.edit input.wide { min-width: 190px; }
-  table.edit input.code { min-width: 62px; }
-  table.edit input.num { min-width: 60px; }
-  .shared { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
-  .shared label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
-  .shared input { padding: 5px 8px; border-radius: 4px; }
-  #retailer { width: 200px; } #currency { width: 64px; }
-  .row-del { border: none; background: none; color: var(--ink-3); padding: 4px 6px; font-size: 16px; line-height: 1; }
-  .row-del:hover { color: var(--accent-ink); }
-  .add-row { margin-top: 10px; font-size: 13px; }
+  .controls { display: flex; gap: 18px; flex-wrap: wrap; align-items: end; margin-bottom: 22px; }
+  .field { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+  select, input, button { font: inherit; color: var(--ink); }
+  select, .field input { border: 1px solid var(--ink); background: var(--paper); padding: 7px 10px; border-radius: 0; }
+  #retailer { width: 190px; } #currency { width: 60px; }
+  button { background: var(--paper); border: 1px solid var(--ink); padding: 7px 14px; cursor: pointer; border-radius: 0; }
+  button:hover { background: var(--ink); color: #fff; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-  .status { font-size: 13px; color: var(--ink-3); margin: 0 0 12px; min-height: 1.4em; }
-  .error { background: var(--error-bg); border: 1px solid var(--accent); border-radius: 8px; padding: 12px 14px; margin-bottom: 18px; }
-  .error strong { display: block; margin-bottom: 2px; }
+  .sheet-block { margin-bottom: 30px; }
+  .scroll { overflow-x: auto; }
+  table.sheet { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  table.sheet th { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-2); padding: 8px 8px; border-bottom: 1px solid var(--ink); white-space: nowrap; }
+  table.sheet th.n { text-align: right; }
+  table.sheet td { border-bottom: 1px solid var(--rule); padding: 0; }
+  table.sheet td + td { border-left: 1px solid var(--rule-soft); }
+  table.sheet input { width: 100%; border: 0; background: transparent; padding: 9px 8px; border-radius: 0; }
+  table.sheet input:hover { background: #fafafa; }
+  table.sheet input:focus { background: #fff5f4; outline: none; box-shadow: inset 0 -2px 0 var(--accent); }
+  table.sheet input.num { text-align: right; min-width: 64px; }
+  table.sheet input.wide { min-width: 250px; }
+  table.sheet input.code { min-width: 70px; }
+  td.del-cell { width: 34px; text-align: center; }
+  .row-del { border: 0; padding: 6px 8px; color: var(--ink-3); font-size: 17px; line-height: 1; background: none; }
+  .row-del:hover { color: var(--accent); background: none; }
+  .add-row { margin-top: 10px; font-size: 14px; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+  .add-row:hover { background: none; color: var(--accent); }
 
-  .product { margin-bottom: 26px; }
-  .product h3 { margin: 0; font-size: 18px; }
-  .product .code { color: var(--ink-3); font-weight: 400; font-size: 14px; margin-left: 6px; }
-  .rec { margin: 6px 0 12px; color: var(--ink-2); }
-  .rec b { color: var(--ink); }
+  .results h2 { margin-bottom: 14px; }
+  .loading { color: var(--ink-3); font-size: 14px; }
+  .error { border-left: 4px solid var(--accent); padding: 10px 14px; background: #fbf1f0; margin-bottom: 18px; }
+  .error b { display: block; }
+
+  .product { padding: 18px 0 22px; border-top: 1px solid var(--ink); }
+  .product-head { display: flex; justify-content: space-between; align-items: start; gap: 14px; }
+  .product h3 { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.25; }
+  .product .code { display: block; color: var(--ink-3); font-weight: 400; font-size: 13px; margin-top: 2px; }
+  /* Swing-tag verdict: a price tag with a punched hole */
+  .tag { flex: none; position: relative; padding: 6px 12px 6px 22px; font-size: 14px; font-weight: 700; color: #fff; background: var(--ink);
+         clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%); white-space: nowrap; }
+  .tag::before { content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: var(--paper); }
+  .tag.act { background: var(--accent); }
+  .rec { margin: 10px 0 12px; color: var(--ink-2); font-size: 15px; }
   svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
-  svg.chart text { fill: var(--ink-2); font: 12px var(--sans); }
-  svg.chart .label-strong { fill: var(--ink); font-weight: 600; }
-  svg.chart .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
-  svg.chart .gridline { stroke: var(--grid); stroke-width: 1; }
+  svg.chart text { fill: var(--ink-2); font: 12px var(--font); }
+  svg.chart .label-strong { fill: var(--ink); font-weight: 700; }
+  svg.chart .halo { paint-order: stroke; stroke: var(--paper); stroke-width: 4px; stroke-linejoin: round; }
+  svg.chart .gridline { stroke: var(--rule-soft); stroke-width: 1; }
   svg.chart .refline { stroke: var(--ink); stroke-width: 1; }
-  svg.chart .bar { transition: opacity .15s; }
   svg.chart g.row:hover .bar { opacity: .8; }
-  .caption { font-size: 12px; color: var(--ink-3); margin-top: 6px; }
+  .caption { font-size: 13px; color: var(--ink-3); margin-top: 6px; }
 
-  details.raw { margin-top: 8px; }
-  details.raw summary { cursor: pointer; color: var(--ink-2); font-size: 14px; }
-  pre.report {
-    font: 12.5px/1.5 var(--mono); background: var(--surface); border: 1px solid var(--line);
-    border-radius: 8px; padding: 14px; overflow-x: auto; white-space: pre; margin: 10px 0 0;
-  }
+  details.raw { margin-top: 6px; border-top: 1px solid var(--rule); padding-top: 12px; }
+  details.raw summary { cursor: pointer; font-size: 14px; }
+  pre.report { font: 12.5px/1.5 var(--mono); background: #f7f7f7; padding: 14px; overflow-x: auto; white-space: pre; margin: 10px 0 0; }
 
-  footer { margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ink-3); display: grid; gap: 6px; }
+  footer { max-width: 1240px; margin: 0 auto; padding: 18px 28px 40px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
+  footer p { margin: 0 0 4px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (max-width: 600px) { main, .bar .inner, footer { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div class="eyebrow">Live demo · C++ compiled to WebAssembly</div>
+<div class="bar"><div class="inner">
+  <b>Competitive Pricing Check</b>
+  <nav>
+    <a href="https://github.com/dho-rae/ecommerce-pricing-strategy">Code on GitHub</a>
+    <a href="https://github.com/dho-rae/ecommerce-pricing-strategy#how-it-decides">How it decides</a>
+  </nav>
+</div></div>
+
+<main>
+  <div class="intro">
     <h1>Should a retailer match a cheaper competitor?</h1>
-    <p class="lede">Edit any figure below and the recommendations update straight away. The analysis is the project's own C++ code, compiled to run in your browser, so nothing is installed or sent anywhere.</p>
-    <div class="links">
-      <a href="https://github.com/dho-rae/ecommerce-pricing-strategy">Source code on GitHub</a>
-      <a href="https://github.com/dho-rae/ecommerce-pricing-strategy#how-it-decides">How the recommendations work</a>
-    </div>
-  </header>
+    <p>I first built this pricing check in Excel during my time as a data analyst, then rewrote it in C++ for my MSc. Change any number below and the recommendation updates. The maths runs in that C++ code, compiled to WebAssembly, so everything stays in your browser.</p>
+  </div>
 
   <div class="layout">
     <section aria-labelledby="inputs-title">
-      <h2 id="inputs-title">Inputs</h2>
-      <div class="toolbar">
-        <label for="scenario">Scenario</label>
-        <select id="scenario">
-          <option value="sample">Real UK prices, December 2026</option>
-          <option value="loss">A product that loses money</option>
-          <option value="undercut">Undercut by a discounter</option>
-        </select>
+      <div class="controls">
+        <label class="field">Scenario
+          <select id="scenario">
+            <option value="sample">Real UK prices, Dec 2026</option>
+            <option value="loss">A product that loses money</option>
+            <option value="undercut">Undercut by a discounter</option>
+          </select>
+        </label>
+        <label class="field">Retailer<input id="retailer" value="Net-a-Porter"></label>
+        <label class="field">Currency<input id="currency" value="£"></label>
         <button type="button" id="reset">Reset</button>
       </div>
 
-      <div class="card">
-        <h3>Retailer's products</h3>
-        <p class="hint">Prices include VAT. Bought-in price and shipping are per unit. Use a dot for decimals, and don't use commas.</p>
-        <div class="shared">
-          <label>Retailer<input id="retailer" value="Net-a-Porter"></label>
-          <label>Currency<input id="currency" value="£"></label>
-        </div>
-        <div class="table-scroll">
-          <table class="edit" id="products-table">
+      <div class="sheet-block">
+        <h2 id="inputs-title">Products</h2>
+        <p class="note">Prices include VAT. Bought-in price and shipping are per unit. Units sold cover the period you're reviewing.</p>
+        <div class="scroll">
+          <table class="sheet" id="products-table">
             <thead><tr>
-              <th>Code</th><th>Product</th><th>Price</th><th>Units sold</th><th>Bought in</th><th>Shipping</th><th>VAT</th><th><span class="sr-only">Remove</span></th>
+              <th>Code</th><th>Product</th><th class="n">Price</th><th class="n">Units sold</th><th class="n">Bought in</th><th class="n">Shipping</th><th class="n">VAT</th><th><span class="sr-only">Remove</span></th>
             </tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <button type="button" class="add-row" data-add="products">+ Add product</button>
+        <button type="button" class="add-row" data-add="products">Add a product</button>
       </div>
 
-      <div class="card">
-        <h3>Competitor prices</h3>
-        <p class="hint">Match each row to a product code above.</p>
-        <div class="table-scroll">
-          <table class="edit" id="prices-table">
-            <thead><tr><th>Code</th><th>Competitor</th><th>Price</th><th><span class="sr-only">Remove</span></th></tr></thead>
+      <div class="sheet-block">
+        <h2>Competitor prices</h2>
+        <p class="note">Each row needs the product code it belongs to.</p>
+        <div class="scroll">
+          <table class="sheet" id="prices-table">
+            <thead><tr><th>Code</th><th>Competitor</th><th class="n">Price</th><th><span class="sr-only">Remove</span></th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <button type="button" class="add-row" data-add="prices">+ Add competitor price</button>
+        <button type="button" class="add-row" data-add="prices">Add a competitor price</button>
       </div>
     </section>
 
-    <section aria-labelledby="results-title" aria-live="polite">
-      <h2 id="results-title">Results</h2>
-      <p class="status" id="status">Loading the C++ module…</p>
+    <section class="results" aria-labelledby="results-title" aria-live="polite">
+      <h2 id="results-title">Recommendations</h2>
+      <p class="loading" id="status">Loading…</p>
       <div id="results"></div>
       <details class="raw" id="raw-wrap" hidden>
-        <summary>Show the program's raw output</summary>
+        <summary>See the program's raw output</summary>
         <pre class="report" id="raw"></pre>
       </details>
     </section>
   </div>
+</main>
 
-  <footer>
-    <div>Shelf prices in the default scenario come from public UK product pages (December 2026). Units sold, bought-in prices and shipping costs are illustrative.</div>
-    <div>Built by Raeesa Dhoda. MSc Computer Science, Boston University.</div>
-  </footer>
-</div>
+<footer>
+  <p>Default shelf prices are from public UK product pages, December 2026. Units sold, bought-in prices and shipping costs are made up to show how the method works.</p>
+  <p>Raeesa Dhoda · <a href="https://github.com/dho-rae">github.com/dho-rae</a></p>
+</footer>
 
 <script type="module">
 import { loadPricing } from "./pricing.js";
@@ -271,6 +262,7 @@ function addRow(body, cols, values = []) {
   btn.textContent = "×";
   btn.setAttribute("aria-label", "Remove row");
   btn.addEventListener("click", () => { tr.remove(); run(); });
+  del.className = "del-cell";
   del.appendChild(btn);
   tr.appendChild(del);
   body.appendChild(tr);
@@ -316,6 +308,14 @@ function parseReport(text) {
       recommendation: rec ? rec[1].trim() : "",
     };
   });
+}
+
+// A short verdict for the price tag, read from the C++ recommendation.
+function verdictFor(text) {
+  if (/loses money/.test(text)) return { label: "Review costs", act: true };
+  if (/^keep the price/i.test(text)) return { label: "Keep price", act: false };
+  if (/^no competitor/i.test(text)) return { label: "No data", act: false };
+  return { label: "Hold price", act: false };
 }
 
 function niceMax(v) {
@@ -380,8 +380,8 @@ function run() {
     const friendly = result.text
       .replace(/line (\d+)/, (_, n) => `row ${n - 1}`)
       .replace(/(retail_price|units_sold|bought_in_price|shipping_cost|vat_rate)$/, (c) => names[c]);
-    out.innerHTML = `<div class="error" role="alert"><strong>Check the inputs</strong>${escapeHtml(friendly)}</div>`;
-    $("#status").textContent = "";
+    out.innerHTML = `<div class="error" role="alert"><b>Something in the inputs needs fixing</b>${escapeHtml(friendly)}</div>`;
+    $("#status").hidden = true;
     $("#raw-wrap").hidden = true;
     return;
   }
@@ -394,28 +394,32 @@ function run() {
     const breakEven = Number(b.breakEvenText.replace(/[^0-9.]/g, ""));
     const text = b.recommendation.charAt(0).toUpperCase() + b.recommendation.slice(1);
     // Bold the first sentence (a full stop followed by a space, so prices like £5.01 don't split it).
-    const rec = escapeHtml(text).replace(/^(.*?\.)(?=\s|$)/, "<b>$1</b>");
+    const rec = escapeHtml(text);
+    const verdict = verdictFor(b.recommendation);
     return `<article class="product">
-      <h3>${escapeHtml(b.name)}<span class="code">${escapeHtml(b.code)}</span></h3>
+      <div class="product-head">
+        <h3>${escapeHtml(b.name)}<span class="code">${escapeHtml(b.code)}</span></h3>
+        <span class="tag ${verdict.act ? "act" : ""}">${verdict.label}</span>
+      </div>
       <p class="rec">${rec}</p>
       ${chart(product, comps, breakEven)}
-      <div class="caption">Shelf price by seller, including VAT. ${escapeHtml(product.retailer)} is highlighted.</div>
+      <div class="caption">Shelf price by seller, including VAT. ${escapeHtml(product.retailer)} in red.</div>
     </article>`;
   }).join("") || `<p class="hint">Add a product to see results.</p>`;
 
   $("#raw").textContent = result.text;
   $("#raw-wrap").hidden = !blocks.length;
-  $("#status").textContent = `Analysed ${blocks.length} product${blocks.length === 1 ? "" : "s"} with the C++ engine.`;
+  $("#status").hidden = true;
 }
 
 let timer;
 document.addEventListener("input", (e) => {
-  if (e.target.closest("table.edit, .shared")) { clearTimeout(timer); timer = setTimeout(run, 150); }
+  if (e.target.closest("table.sheet") || e.target.id === "retailer" || e.target.id === "currency") { clearTimeout(timer); timer = setTimeout(run, 150); }
 });
 document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("click", () => {
   const isProducts = btn.dataset.add === "products";
   const tr = addRow(isProducts ? productsBody : pricesBody, isProducts ? PRODUCT_COLS : PRICE_COLS,
-    isProducts ? ["", "", "", "", "", "", "0.20"] : []);
+    isProducts ? ["", "", "", "", "", "", "0.20"] : [productsBody.querySelector("input")?.value || ""]);
   tr.querySelector("input").focus();
 }));
 $("#scenario").addEventListener("change", (e) => loadScenario(e.target.value));
@@ -427,6 +431,7 @@ try {
   run();
 } catch (err) {
   $("#status").textContent = "Sorry, the C++ module couldn't load in this browser.";
+  $("#status").hidden = false;
   console.error(err);
 }
 </script>
