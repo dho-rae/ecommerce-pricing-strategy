@@ -8,9 +8,16 @@ You give it a retailer's sales and cost figures for each product, plus the price
 
 ## Why I built it
 
-This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I picked it because I could build on something I'd already made. In my data analyst role before the MSc, I built a competitor pricing tool in Excel and AWS. Rebuilding it in C++ meant reshaping it to fit the course brief, and it was also a chance to look at the original with fresh eyes and find ways to make it better.
+This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I chose it because it let me revisit a tool I'd built at work. As a data analyst at an online retailer, I set up a competitor pricing workflow. Competitor prices came from Price2Spy, a price-monitoring service. I modelled margins in Excel and shared the results through AWS QuickSight dashboards.
 
-In 2026 I came back to the code, fixed the build and the logic behind the recommendations, and swapped the invented prices for real ones. The full list of changes is at the end of this README.
+That workflow did its job, but it had weak spots. It depended on manual updates and on spreadsheet formulas that were easy to break, and it showed where the retailer's prices differed from competitors' without saying what to do about it. Rebuilding the logic in C++, and refining it in 2026, let me fix those weaknesses:
+
+- **Repeatable runs instead of manual updates.** The program reads the input files and produces the full analysis in one step.
+- **Validated inputs.** A missing or malformed value stops the run with its file, line and column, so it can't flow silently into a calculation.
+- **Explicit decision rules.** Margin comparisons become a recommendation for each product, based on the break-even price and the sales uplift needed to justify matching a competitor.
+- **A modular, object-oriented structure.** Products, competitor prices and CSV parsing live in separate components, so adding a product, a competitor or a new rule doesn't mean reworking the rest.
+
+In 2026 I also fixed the build and the original recommendation logic, and replaced the invented prices with real ones. The full list of changes is at the end of this README.
 
 ## The question behind it
 
