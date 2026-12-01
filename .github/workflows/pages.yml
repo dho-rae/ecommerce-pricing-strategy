@@ -1,0 +1,40 @@
+name: demo
+
+# Builds the C++ code to WebAssembly and publishes web/ to GitHub Pages.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the WebAssembly C++ toolchain
+        run: sudo apt-get update && sudo apt-get install -y clang-18 lld-18 wasi-libc libc++-18-dev-wasm32 libclang-rt-18-dev-wasm32
+      - name: Build pricing.wasm
+        run: make wasm WASM_CXX=clang++-18
+      - name: Check the browser build matches the desktop build
+        run: |
+          make
+          ./pricing_analysis > native.txt
+          node web/check.mjs native.txt
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: deployment
+        uses: actions/deploy-pages@v4

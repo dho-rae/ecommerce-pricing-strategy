@@ -1,6 +1,7 @@
 #ifndef PRODUCT_DATA_HPP
 #define PRODUCT_DATA_HPP
 
+#include <istream>
 #include <string>
 #include <vector>
 
@@ -30,8 +31,10 @@ public:
     // Lowest shelf price at which a unit stops losing money.
     double breakEvenPrice() const;
 
-    // Reads every product from a CSV file with a header row.
-    static std::vector<ProductData> loadFromCsv(const std::string& path);
+    // Reads every product from CSV text with a header row. `source` names the
+    // input in error messages. Returns false and fills `error` on bad input.
+    static bool loadFromCsv(std::istream& in, const std::string& source,
+                            std::vector<ProductData>& products, std::string& error);
 };
 
 #endif

@@ -1,32 +1,43 @@
 #include "csv.hpp"
 
-#include <sstream>
-#include <stdexcept>
+#include <cerrno>
+#include <cstdlib>
 
 std::vector<std::string> splitCsvLine(const std::string& line) {
-    std::vector<std::string> fields;
-    std::stringstream stream(line);
-    std::string field;
-    while (std::getline(stream, field, ',')) {
-        if (!field.empty() && field.back() == '\r') {
-            field.pop_back();  // tolerate Windows line endings
-        }
-        fields.push_back(field);
+    std::string text = line;
+    if (!text.empty() && text.back() == '\r') {
+        text.pop_back();  // tolerate Windows line endings
     }
-    return fields;
+    std::vector<std::string> fields;
+    std::size_t start = 0;
+    while (true) {
+        std::size_t comma = text.find(',', start);
+        if (comma == std::string::npos) {
+            fields.push_back(text.substr(start));  // keeps a trailing empty field
+            return fields;
+        }
+        fields.push_back(text.substr(start, comma - start));
+        start = comma + 1;
+    }
 }
 
-double parseNumber(const std::string& field, const std::string& file,
-                   int lineNumber, const std::string& column) {
-    try {
-        std::size_t used = 0;
-        double value = std::stod(field, &used);
-        if (used != field.size()) {
-            throw std::invalid_argument("trailing characters");
-        }
-        return value;
-    } catch (const std::exception&) {
-        throw std::runtime_error(file + ", line " + std::to_string(lineNumber) +
-                                 ": '" + field + "' is not a valid " + column);
+bool parseNumber(const std::string& field, double& value) {
+    if (field.empty()) {
+        return false;
     }
+    const char* start = field.c_str();
+    char* end = nullptr;
+    errno = 0;
+    double parsed = std::strtod(start, &end);
+    if (end != start + field.size() || errno == ERANGE) {
+        return false;  // not a number, trailing characters, or out of range
+    }
+    value = parsed;
+    return true;
+}
+
+std::string fieldError(const std::string& source, int lineNumber,
+                       const std::string& field, const std::string& column) {
+    return source + ", line " + std::to_string(lineNumber) + ": '" + field +
+           "' is not a valid " + column;
 }

@@ -1,0 +1,10 @@
+{
+  "name": "Competitive Pricing Check",
+  "image": "mcr.microsoft.com/devcontainers/cpp:ubuntu-24.04",
+  "postCreateCommand": "make && make test",
+  "postAttachCommand": "echo 'Ready. Try: make run'",
+  "customizations": {
+    "codespaces": { "openFiles": ["README.md", "src/main.cpp"] },
+    "vscode": { "extensions": ["ms-vscode.cpptools"] }
+  }
+}

@@ -1,6 +1,9 @@
 # Competitive Pricing Check
 
 [![build](https://github.com/dho-rae/ecommerce-pricing-strategy/actions/workflows/build.yml/badge.svg)](https://github.com/dho-rae/ecommerce-pricing-strategy/actions/workflows/build.yml)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dho-rae/ecommerce-pricing-strategy)
+
+**[Try the live demo →](https://dho-rae.github.io/ecommerce-pricing-strategy/)** Edit prices and costs in your browser and watch the recommendations change. The demo runs this repository's C++ code, compiled to WebAssembly, so nothing is installed and no data leaves your browser.
 
 A small C++ command-line tool that asks a simple retail question: **if a competitor sells the same product for less, should a retailer match their price?**
 
@@ -83,7 +86,9 @@ The Birkenstock costs the same everywhere, which is what you'd expect from a bra
 
 ## How to run
 
-You'll need a C++17 compiler such as `g++` or `clang++`.
+**In the browser:** open the [live demo](https://dho-rae.github.io/ecommerce-pricing-strategy/), or click the Codespaces button above for a ready-made environment with the code already built (you'll need a GitHub account), then type `make run`.
+
+**On your own machine:** you'll need a C++17 compiler such as `g++` or `clang++`.
 
 ```bash
 make            # build ./pricing_analysis
@@ -99,15 +104,22 @@ To use your own data, pass the two CSV paths:
 
 If a file is missing or a value isn't a number, the program stops and tells you the file, line and column. Every push to GitHub is built and tested on Linux and macOS.
 
+## How the browser demo works
+
+The same parsing and report code that powers the command-line program is compiled with Clang to WebAssembly (`make wasm`). A small entry point, `src/web.cpp`, takes CSV text from the page in place of files, and `web/pricing.js` loads the module with a minimal built-in WASI shim, so the page has no third-party dependencies. On every push to `main`, a GitHub Actions workflow builds the module, checks that its output is identical to the desktop build's, and publishes `web/` to GitHub Pages.
+
 ## Project structure
 
 ```
 src/
-  main.cpp             reads the data, prints the table and recommendation
+  main.cpp             command-line entry point: opens the files, prints the report
+  report.*             comparison table and pricing recommendation
   productData.*        the retailer's product: costs, GCBM, break-even price
   competitorPrice.*    a competitor's shelf price for the same product
   csv.*                CSV line splitting and number parsing
+  web.cpp              browser entry point for the WebAssembly build
 tests/                 checks for the pricing maths and CSV loading
+web/                   live demo page and WebAssembly loader
 data/                  input files
 ```
 
@@ -124,7 +136,8 @@ data/                  input files
 - **The recommendations hold up.** The original told one product to move to a price that still lost money. It told another to cut its price by 25%, which at constant volume would have more than halved its GCBM.
 - **The labels are honest.** Figures labelled "competitor GCBM" were really the retailer's own margin at each competitor's price. The competitor data now holds only a price, and the output says whose GCBM is shown.
 - **VAT is handled correctly.** It's now removed from the shelf price (`price ÷ 1.2`), not taken off as a flat 21%.
-- **New:** shared CSV parsing with input validation, a Makefile, tests, automated builds and real shelf prices.
+- **Errors are return values, not exceptions.** Parsing reports problems through return values, which keeps the control flow explicit and lets the same code compile for the browser, where the WebAssembly C++ library has no exception support.
+- **New:** shared CSV parsing with input validation, a Makefile, tests, automated builds, a live browser demo and real shelf prices.
 
 ## Price sources
 

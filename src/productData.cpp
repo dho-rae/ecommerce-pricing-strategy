@@ -1,8 +1,6 @@
 #include "productData.hpp"
 #include "csv.hpp"
 
-#include <fstream>
-#include <stdexcept>
 
 double ProductData::unitMarginAt(double price) const {
     double priceExVat = price / (1.0 + vatRate);
@@ -21,40 +19,45 @@ double ProductData::breakEvenPrice() const {
     return (boughtInPrice + shippingCost) * (1.0 + vatRate);
 }
 
-std::vector<ProductData> ProductData::loadFromCsv(const std::string& path) {
-    std::ifstream file(path);
-    if (!file) {
-        throw std::runtime_error("Could not open " + path);
-    }
-
-    std::vector<ProductData> products;
+bool ProductData::loadFromCsv(std::istream& in, const std::string& source,
+                              std::vector<ProductData>& products, std::string& error) {
     std::string line;
-    int lineNumber = 0;
-    std::getline(file, line);  // skip the header row
-    ++lineNumber;
+    int lineNumber = 1;
+    std::getline(in, line);  // skip the header row
 
-    while (std::getline(file, line)) {
+    while (std::getline(in, line)) {
         ++lineNumber;
         if (line.empty() || line == "\r") {
             continue;
         }
         std::vector<std::string> f = splitCsvLine(line);
         if (f.size() != 9) {
-            throw std::runtime_error(path + ", line " + std::to_string(lineNumber) +
-                                     ": expected 9 columns, found " +
-                                     std::to_string(f.size()));
+            error = source + ", line " + std::to_string(lineNumber) +
+                    ": expected 9 columns, found " + std::to_string(f.size());
+            return false;
         }
+
         ProductData p;
         p.retailer = f[0];
         p.productCode = f[1];
         p.productName = f[2];
         p.currency = f[3];
-        p.retailPrice = parseNumber(f[4], path, lineNumber, "retail_price");
-        p.unitsSold = static_cast<int>(parseNumber(f[5], path, lineNumber, "units_sold"));
-        p.boughtInPrice = parseNumber(f[6], path, lineNumber, "bought_in_price");
-        p.shippingCost = parseNumber(f[7], path, lineNumber, "shipping_cost");
-        p.vatRate = parseNumber(f[8], path, lineNumber, "vat_rate");
+
+        const char* columns[] = {"retail_price", "units_sold", "bought_in_price",
+                                 "shipping_cost", "vat_rate"};
+        double values[5];
+        for (int k = 0; k < 5; ++k) {
+            if (!parseNumber(f[4 + k], values[k])) {
+                error = fieldError(source, lineNumber, f[4 + k], columns[k]);
+                return false;
+            }
+        }
+        p.retailPrice = values[0];
+        p.unitsSold = static_cast<int>(values[1]);
+        p.boughtInPrice = values[2];
+        p.shippingCost = values[3];
+        p.vatRate = values[4];
         products.push_back(p);
     }
-    return products;
+    return true;
 }

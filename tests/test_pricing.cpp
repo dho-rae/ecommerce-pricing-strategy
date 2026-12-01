@@ -6,10 +6,8 @@
 #include "../src/productData.hpp"
 
 #include <cmath>
-#include <cstdio>
-#include <fstream>
 #include <iostream>
-#include <stdexcept>
+#include <sstream>
 #include <string>
 
 namespace {
@@ -49,27 +47,28 @@ int main() {
 
     check(splitCsvLine("a,b,,d").size() == 4, "CSV split keeps empty fields");
     check(splitCsvLine("a,b\r").back() == "b", "CSV split strips Windows line endings");
+    check(splitCsvLine("a,b,").size() == 3, "CSV split keeps a trailing empty field");
 
-    bool threw = false;
-    try {
-        parseNumber("12abc", "file.csv", 3, "retail_price");
-    } catch (const std::runtime_error&) {
-        threw = true;
-    }
-    check(threw, "non-numeric values are rejected");
+    double value = 0.0;
+    check(parseNumber("94.99", value) && near(value, 94.99), "numbers parse");
+    check(!parseNumber("12abc", value), "values with trailing text are rejected");
+    check(!parseNumber("", value), "empty values are rejected");
 
-    const char* path = "test_products.csv";
-    {
-        std::ofstream out(path);
-        out << "retailer,product_code,product_name,currency,retail_price,units_sold,"
-               "bought_in_price,shipping_cost,vat_rate\n"
-            << "Shop,A1,Widget,£,60,10,20,5,0.2\n";
-    }
-    auto loaded = ProductData::loadFromCsv(path);
-    check(loaded.size() == 1 && loaded[0].retailer == "Shop" &&
-              near(loaded[0].gcbm(), 250.0),
+    std::istringstream good(
+        "retailer,product_code,product_name,currency,retail_price,units_sold,"
+        "bought_in_price,shipping_cost,vat_rate\n"
+        "Shop,A1,Widget,£,60,10,20,5,0.2\n");
+    std::vector<ProductData> loaded;
+    std::string error;
+    check(ProductData::loadFromCsv(good, "test", loaded, error) && loaded.size() == 1 &&
+              loaded[0].retailer == "Shop" && near(loaded[0].gcbm(), 250.0),
           "product CSV loads and computes GCBM");
-    std::remove(path);
+
+    std::istringstream bad("header\nA1,Shop,abc\n");
+    std::vector<CompetitorPrice> prices;
+    check(!CompetitorPrice::loadFromCsv(bad, "prices", prices, error) &&
+              error == "prices, line 2: 'abc' is not a valid retail_price",
+          "bad price is reported with its line and column");
 
     std::cout << (failures == 0 ? "All tests passed.\n" : "Some tests failed.\n");
     return failures == 0 ? 0 : 1;
