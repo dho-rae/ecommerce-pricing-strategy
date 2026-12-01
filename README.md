@@ -1,16 +1,24 @@
 # Competitive Pricing Check
 
-A small C++ command-line tool that asks a simple retail question: **if a competitor sells the same product for less, should we match them?**
+[![build](https://github.com/dho-rae/ecommerce-pricing-strategy/actions/workflows/build.yml/badge.svg)](https://github.com/dho-rae/ecommerce-pricing-strategy/actions/workflows/build.yml)
 
-It reads our own sales and cost data alongside competitors' shelf prices, works out our Gross Contribution Before Marketing (GCBM) at each price point, and gives a recommendation for each product. I built it as the final project for CS231 (Programming with C++) at Boston University in 2023 and reworked it in 2026 to fix the build and the logic behind the recommendations.
+A small C++ command-line tool that asks a simple retail question: **if a competitor sells the same product for less, should a retailer match their price?**
+
+You give it a retailer's sales and cost figures for each product, plus the prices competitors charge for the same items. It works out the retailer's Gross Contribution Before Marketing (GCBM) at each of those prices and gives a recommendation for every product. The sample data takes the point of view of Net-a-Porter.
+
+## Why I built it
+
+This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I picked it because I could build on something I'd already made. In my data analyst role before the MSc, I built a competitor pricing tool in Excel and AWS. Rebuilding it in C++ meant reshaping it to fit the course brief, and it was also a chance to look at the original with fresh eyes and find ways to make it better.
+
+In 2026 I came back to the code, fixed the build and the logic behind the recommendations, and swapped the invented prices for real ones. The full list of changes is at the end of this README.
 
 ## The question behind it
 
-Matching a cheaper competitor lowers the margin on every unit. It is only worth doing if the lower price brings in enough extra sales to make up the difference. The tool doesn't guess how customers will react. It works out the break-even point: **how much would unit sales need to rise before matching pays off?** Whoever owns the decision can then judge whether that rise is realistic.
+Matching a cheaper competitor lowers the margin on every unit, so it's only worth doing if the lower price brings in enough extra sales to make up the difference. The tool doesn't try to guess how customers will react. Instead it works out the tipping point: **how much would unit sales need to rise before matching pays off?** The person making the pricing decision can then judge whether that rise is realistic.
 
 ## How it decides
 
-For each product, GCBM is:
+For each product:
 
 ```
 GCBM = units sold × (price ÷ (1 + VAT) − bought-in price − shipping cost)
@@ -20,21 +28,21 @@ Shelf prices include VAT, so VAT is taken off before costs are subtracted. The r
 
 | Situation | Recommendation |
 |---|---|
-| We lose money at our current price | Show the break-even price. If that is above every competitor, say the costs need reviewing, because pricing alone won't fix it. |
-| We already match or beat the cheapest competitor | Keep the price. |
-| Matching the cheapest competitor would push us below break-even | Hold the price. |
-| Matching is still profitable per unit | Show how much GCBM we'd lose at current volume and the minimum rise in unit sales needed to make matching worthwhile. |
+| The retailer loses money at its current price | Show the break-even price. If that's above every competitor's price, say the costs need reviewing, because changing the price alone won't fix it. |
+| The retailer already matches or beats the cheapest competitor | Keep the price. |
+| Matching the cheapest competitor would mean selling below break-even | Hold the price. |
+| Matching is still profitable per unit | Show the GCBM the retailer would lose at current volume, and the minimum rise in unit sales needed for matching to be worth it. |
 
 ## Data
 
-Prices are in pounds sterling and include 20% UK VAT.
+All prices are in pounds sterling and include 20% UK VAT.
 
-- **Shelf prices are real.** They are full (non-sale) list prices for the core colourways, taken from the public UK product pages of Net-a-Porter, Birkenstock, adidas, JD Sports and Selfridges in December 2026. Prices change and vary by colourway, so treat them as a snapshot. Mr Porter is left out because it belongs to the same group as Net-a-Porter.
-- **Units sold, bought-in prices and shipping costs are illustrative.** Retailers don't publish these, so I picked plausible values to show how the tool works. Bought-in prices assume a typical wholesale price of a bit under half the shelf price, and shipping is a flat £6.50 per unit.
+- **Shelf prices are real.** They are full (non-sale) list prices for core colourways on public UK product pages in December 2026 (see [Price sources](#price-sources)). Prices change and vary by colourway, so treat them as a snapshot. Mr Porter is left out because it belongs to the same group as Net-a-Porter.
+- **Units sold, bought-in prices and shipping costs are illustrative.** Retailers don't publish these, so I chose plausible values to show the method. Bought-in prices assume a typical wholesale price of a little under half the shelf price, and shipping is a flat £6.50 per unit.
 
 | File | Columns |
 |---|---|
-| `data/company_products.csv` | `product_code, product_name, currency, retail_price, units_sold, bought_in_price, shipping_cost, vat_rate` |
+| `data/retailer_products.csv` | `retailer, product_code, product_name, currency, retail_price, units_sold, bought_in_price, shipping_cost, vat_rate` |
 | `data/competitor_prices.csv` | `product_code, competitor, retail_price` |
 
 ## Results
@@ -43,36 +51,37 @@ Prices are in pounds sterling and include 20% UK VAT.
 NAP001  Birkenstock Arizona suede sandals
   Units sold: 2000   Break-even price: £65.40
 
-  Seller                         Price       Our GCBM*
-  Net-a-Porter (us)           £105.00     £66,000.00
-  Birkenstock (brand site)    £105.00     £66,000.00
-  Selfridges                  £105.00     £66,000.00
-  * GCBM we would make at that price, with volume unchanged.
+  Seller                         Price    Net-a-Porter GCBM*
+  Net-a-Porter                £105.00           £66,000.00
+  Birkenstock (brand site)    £105.00           £66,000.00
+  Selfridges                  £105.00           £66,000.00
+  * GCBM Net-a-Porter would make selling at that price, with volume unchanged.
 
-  Recommendation: keep the price. We already match or beat the cheapest competitor (Birkenstock (brand site), £105.00).
+  Recommendation: keep the price. Net-a-Porter already matches or beats the cheapest competitor (Birkenstock (brand site), £105.00).
 
 NAP002  adidas Originals Samba OG leather sneakers
   Units sold: 3000   Break-even price: £59.40
 
-  Seller                         Price       Our GCBM*
-  Net-a-Porter (us)           £100.00    £101,500.00
-  adidas (brand site)          £95.00     £89,000.00
-  JD Sports                    £95.00     £89,000.00
-  Selfridges                   £94.99     £88,975.00
-  * GCBM we would make at that price, with volume unchanged.
+  Seller                         Price    Net-a-Porter GCBM*
+  Net-a-Porter                £100.00          £101,500.00
+  adidas (brand site)          £95.00           £89,000.00
+  JD Sports                    £95.00           £89,000.00
+  Selfridges                   £94.99           £88,975.00
+  * GCBM Net-a-Porter would make selling at that price, with volume unchanged.
 
-  Recommendation: we are £5.01 above the cheapest competitor (Selfridges, £94.99). Matching them would cut GCBM by £12,525.00 at current volume, so it only pays off if unit sales rise by at least 14.1%. Hold the price unless there is evidence of that much demand.
+  Recommendation: Net-a-Porter is £5.01 above the cheapest competitor (Selfridges, £94.99). Matching them would cut GCBM by £12,525.00 at current volume, so it only pays off if unit sales rise by at least 14.1%. Hold the price unless there is evidence of that much demand.
 ```
 
-The Birkenstock is priced the same everywhere, which is what you'd expect from a brand that keeps a tight grip on its retail prices. Net-a-Porter charges £5 more than everyone else for the Samba. Dropping to match would only pay off if it brought in roughly one extra sale for every seven it already makes.
+The Birkenstock costs the same everywhere, which is what you'd expect from a brand that keeps a tight grip on its retail prices. Net-a-Porter charges £5 more than everyone else for the Samba. Matching that price would only pay off if it brought in roughly one extra sale for every seven it already makes.
 
 ## How to run
 
-You need a C++17 compiler such as `g++` or `clang++`.
+You'll need a C++17 compiler such as `g++` or `clang++`.
 
 ```bash
-make            # builds ./pricing_analysis
-make run        # runs it on the files in data/
+make            # build ./pricing_analysis
+make run        # run it on the files in data/
+make test       # run the checks in tests/
 ```
 
 To use your own data, pass the two CSV paths:
@@ -81,33 +90,42 @@ To use your own data, pass the two CSV paths:
 ./pricing_analysis my_products.csv my_competitor_prices.csv
 ```
 
-The program stops with a clear message (file, line and column) if a file is missing or a value isn't a number.
+If a file is missing or a value isn't a number, the program stops and tells you the file, line and column. Every push to GitHub is built and tested on Linux and macOS.
 
 ## Project structure
 
 ```
 src/
   main.cpp             reads the data, prints the table and recommendation
-  productData.*        our product: costs, GCBM, break-even price
-  competitorPrice.*    a competitor's shelf price for one of our products
+  productData.*        the retailer's product: costs, GCBM, break-even price
+  competitorPrice.*    a competitor's shelf price for the same product
   csv.*                CSV line splitting and number parsing
+tests/                 checks for the pricing maths and CSV loading
 data/                  input files
-Makefile
 ```
 
 ## Limitations
 
-- Costs and volumes are made up, so the GCBM figures show how the method works rather than Net-a-Porter's real margins.
-- The tool assumes current volume as the baseline and doesn't model demand. The uplift figure is a threshold to test against, not a forecast.
-- It only looks at the cheapest competitor. Delivery charges, returns, discount codes and loyalty schemes all affect what a customer actually pays, and none of them are included.
-- The CSV reader is deliberately simple: it expects a header row and no commas inside fields.
+- The costs and volumes are made up, so the GCBM figures show how the method works, not Net-a-Porter's real margins.
+- The tool uses current volume as its baseline and doesn't model demand. The uplift figure is a threshold to test against, not a forecast.
+- It only compares against the cheapest competitor. Delivery charges, returns, discount codes and loyalty schemes all change what a customer actually pays, and none of them are included.
+- The CSV reader is deliberately simple. It expects a header row and no commas inside fields.
 
 ## What changed in the 2026 rework
 
-The original course submission had problems that I fixed:
+- **It builds anywhere.** The original only compiled in Xcode (it was missing a `<limits>` include) and read its data from hard-coded paths on my old laptop.
+- **The recommendations hold up.** The original told one product to move to a price that still lost money. It told another to cut its price by 25%, which at constant volume would have more than halved its GCBM.
+- **The labels are honest.** Figures labelled "competitor GCBM" were really the retailer's own margin at each competitor's price. The competitor data now holds only a price, and the output says whose GCBM is shown.
+- **VAT is handled correctly.** It's now removed from the shelf price (`price ÷ 1.2`), not taken off as a flat 21%.
+- **New:** shared CSV parsing with input validation, a Makefile, tests, automated builds and real shelf prices.
 
-- It didn't compile outside Xcode (a missing `<limits>` include) and read its data from hard-coded paths on my old laptop.
-- Its recommendations could lose money. It told one product to move to a price that was still loss-making, and told another to cut its price by 25% when, at constant volume, that would more than halve its GCBM.
-- The figures labelled "competitor GCBM" were really our own margin at each competitor's price. The competitor class now holds just a price, and the labels say what the numbers are.
-- VAT is now removed from the shelf price correctly (`price ÷ 1.2`, rather than knocking a flat 21% off the price).
-- Shared CSV parsing, input validation, a Makefile and real shelf prices have been added.
+## Price sources
+
+Full-price UK list prices, checked December 2026:
+
+- Birkenstock Arizona suede: [Net-a-Porter](https://www.net-a-porter.com/en-gb/shop/product/birkenstock/shoes/flat/arizona-suede-sandals/1647597332475042), [Birkenstock UK](https://www.birkenstock.com/gb/arizona-suede-leather/arizona-core-suedeleather-0-eva-u.html), [Selfridges](https://www.selfridges.com/GB/en/product/birkenstock-arizona-two-strap-suede-sandals_R04623016/)
+- adidas Samba OG: [Net-a-Porter](https://www.net-a-porter.com/en-gb/shop/product/0400663564923), [adidas UK](https://www.adidas.co.uk/-/B75806.html), [JD Sports](https://www.jdsports.co.uk/product/red-adidas-originals-samba-og-shoes/19692537/), [Selfridges](https://www.selfridges.com/GB/en/product/adidas-samba-og-logo-print-leather-low-top-trainers_R04213117)
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

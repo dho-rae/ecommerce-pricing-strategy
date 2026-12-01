@@ -1,10 +1,10 @@
 // Competitive pricing check for an online retailer.
 //
-// For each of our products, compares our shelf price with competitors',
-// works out what our GCBM would be at each competitor's price, and says
-// whether matching the cheapest competitor could pay off.
+// For each product a retailer sells, compares its shelf price with
+// competitors', works out what the retailer's GCBM would be at each
+// competitor's price, and says whether matching the cheapest one could pay off.
 //
-// Usage: pricing_analysis [company_products.csv] [competitor_prices.csv]
+// Usage: pricing_analysis [retailer_products.csv] [competitor_prices.csv]
 
 #include "competitorPrice.hpp"
 #include "productData.hpp"
@@ -18,8 +18,6 @@
 #include <vector>
 
 namespace {
-
-const std::string kCompanyName = "Net-a-Porter";
 
 // Formats an amount as e.g. "£12,525.00" or "-£1,050.50".
 std::string money(const std::string& currency, double amount) {
@@ -41,7 +39,7 @@ std::string percent(double fraction) {
 void printRow(const std::string& seller, const std::string& price,
               const std::string& gcbm) {
     std::cout << "  " << std::left << std::setw(26) << seller << std::right
-              << std::setw(10) << price << std::setw(16) << gcbm << "\n";
+              << std::setw(10) << price << std::setw(22) << gcbm << "\n";
 }
 
 void analyseProduct(const ProductData& product,
@@ -59,14 +57,16 @@ void analyseProduct(const ProductData& product,
     std::cout << "  Units sold: " << product.unitsSold
               << "   Break-even price: " << money(cur, product.breakEvenPrice())
               << "\n\n";
-    printRow("Seller", "Price", "Our GCBM*");
-    printRow(kCompanyName + " (us)", money(cur, product.retailPrice),
+    const std::string& retailer = product.retailer;
+    printRow("Seller", "Price", retailer + " GCBM*");
+    printRow(retailer, money(cur, product.retailPrice),
              money(cur, product.gcbm()));
     for (const auto& c : rivals) {
         printRow(c.competitor, money(cur, c.retailPrice),
                  money(cur, product.gcbmAt(c.retailPrice)));
     }
-    std::cout << "  * GCBM we would make at that price, with volume unchanged.\n\n";
+    std::cout << "  * GCBM " << retailer
+              << " would make selling at that price, with volume unchanged.\n\n";
 
     // Recommendation
     std::cout << "  Recommendation: ";
@@ -85,7 +85,8 @@ void analyseProduct(const ProductData& product,
     double breakEven = product.breakEvenPrice();
 
     if (product.gcbm() <= 0) {
-        std::cout << "this product loses money at " << money(cur, product.retailPrice)
+        std::cout << retailer << " loses money on this product at "
+                  << money(cur, product.retailPrice)
                   << ". It needs a price of at least " << money(cur, breakEven)
                   << " to break even";
         if (cheapestPrice < breakEven) {
@@ -100,8 +101,8 @@ void analyseProduct(const ProductData& product,
     }
 
     if (product.retailPrice <= cheapestPrice) {
-        std::cout << "keep the price. We already match or beat the cheapest "
-                     "competitor ("
+        std::cout << "keep the price. " << retailer
+                  << " already matches or beats the cheapest competitor ("
                   << cheapest->competitor << ", " << money(cur, cheapestPrice)
                   << ").\n\n";
         return;
@@ -109,9 +110,9 @@ void analyseProduct(const ProductData& product,
 
     double gap = product.retailPrice - cheapestPrice;
     if (cheapestPrice <= breakEven) {
-        std::cout << "we are " << money(cur, gap) << " above "
-                  << cheapest->competitor << ", but matching them would sell "
-                  << "below our break-even price, so hold the price.\n\n";
+        std::cout << retailer << " is " << money(cur, gap) << " above "
+                  << cheapest->competitor << ", but matching them would mean "
+                  << "selling below break-even, so hold the price.\n\n";
         return;
     }
 
@@ -122,7 +123,8 @@ void analyseProduct(const ProductData& product,
     double gcbmLost = product.gcbm() - product.gcbmAt(cheapestPrice);
     double upliftNeeded = currentMargin / matchedMargin - 1.0;
 
-    std::cout << "we are " << money(cur, gap) << " above the cheapest competitor ("
+    std::cout << retailer << " is " << money(cur, gap)
+              << " above the cheapest competitor ("
               << cheapest->competitor << ", " << money(cur, cheapestPrice)
               << "). Matching them would cut GCBM by " << money(cur, gcbmLost)
               << " at current volume, so it only pays off if unit sales rise by at least "
@@ -133,7 +135,7 @@ void analyseProduct(const ProductData& product,
 }  // namespace
 
 int main(int argc, char* argv[]) {
-    std::string productsPath = argc > 1 ? argv[1] : "data/company_products.csv";
+    std::string productsPath = argc > 1 ? argv[1] : "data/retailer_products.csv";
     std::string pricesPath = argc > 2 ? argv[2] : "data/competitor_prices.csv";
 
     try {

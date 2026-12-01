@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-// A competitor's shelf price for one of our products. We only know what
-// they charge, not their costs, so this holds no margin data.
+// A competitor's shelf price for a product the retailer also sells. The tool only
+// knows what they charge, not their costs, so this holds no margin data.
 struct CompetitorPrice {
     std::string productCode;
     std::string competitor;

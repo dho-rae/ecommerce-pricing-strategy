@@ -4,17 +4,18 @@
 #include <string>
 #include <vector>
 
-// One of our own products, with the sales and cost data needed to work out
-// its Gross Contribution Before Marketing (GCBM).
+// A product sold by the retailer being analysed, with the sales and cost data
+// needed to work out its Gross Contribution Before Marketing (GCBM).
 class ProductData {
 public:
+    std::string retailer;       // the retailer whose pricing is under review
     std::string productCode;
     std::string productName;
     std::string currency;
     double retailPrice = 0.0;   // shelf price, including VAT
     int unitsSold = 0;          // units sold over the period
-    double boughtInPrice = 0.0; // what we pay the brand per unit
-    double shippingCost = 0.0;  // our fulfilment cost per unit
+    double boughtInPrice = 0.0; // what the retailer pays the brand per unit
+    double shippingCost = 0.0;  // the retailer's fulfilment cost per unit
     double vatRate = 0.0;       // e.g. 0.20 for UK VAT
 
     // Margin on a single unit if it sold at `price` (VAT is removed first).
