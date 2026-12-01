@@ -40,10 +40,10 @@
   .bar a { color: #fff; text-decoration: none; opacity: .85; }
   .bar a:hover { opacity: 1; color: #fff; text-decoration: underline; }
 
-  main { max-width: 1240px; margin: 0 auto; padding: 36px 28px 56px; }
+  main { max-width: 1240px; margin: 0 auto; padding: 36px 28px 72px; }
   .intro { display: grid; gap: 16px; padding-bottom: 28px; border-bottom: 2px solid var(--ink); margin-bottom: 28px; }
   h1 { font-stretch: 78%; font-weight: 800; font-size: clamp(36px, 5vw, 56px); line-height: 1; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
-  .intro p { margin: 0; color: var(--ink-2); max-width: 68ch; font-size: 17px; }
+  .intro p { margin: 0; color: var(--ink-2); font-size: 17px; }
 
   .layout { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: start; }
   @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } }
@@ -131,10 +131,8 @@
   details.raw summary { cursor: pointer; font-size: 14px; }
   pre.report { font: 12.5px/1.5 var(--mono); background: #f7f7f7; padding: 14px; overflow-x: auto; white-space: pre; margin: 10px 0 0; }
 
-  footer { max-width: 1240px; margin: 0 auto; padding: 18px 28px 40px; border-top: 1px solid var(--rule); font-size: 13px; color: var(--ink-3); }
-  footer p { margin: 0 0 4px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  @media (max-width: 600px) { main, .bar .inner, footer { padding-left: 16px; padding-right: 16px; } }
+  @media (max-width: 600px) { main, .bar .inner { padding-left: 16px; padding-right: 16px; } }
 </style>
 </head>
 <body>
@@ -222,10 +220,6 @@
   </div>
 </main>
 
-<footer>
-  <p>Default shelf prices are from public UK product pages, December 2026. Units sold, bought-in prices and shipping costs are made up to show how the method works.</p>
-  <p>Raeesa Dhoda · <a href="https://github.com/dho-rae">github.com/dho-rae</a></p>
-</footer>
 
 <script type="module">
 import { loadPricing } from "./pricing.js";
