@@ -9,7 +9,9 @@
 // needed to work out its Gross Contribution Before Marketing (GCBM).
 //
 // All prices include VAT. Delivery is treated per unit, as if each order
-// holds one item.
+// holds one item. Returned items are refunded in full (delivery fee
+// included), go back into stock to be sold again, and cost the retailer
+// fulfilment both ways.
 class ProductData {
 public:
     std::string retailer;         // the retailer whose pricing is under review
@@ -17,24 +19,24 @@ public:
     std::string productName;
     std::string currency;
     double retailPrice = 0.0;     // shelf price
-    int unitsSold = 0;            // units sold over the period
+    int unitsSold = 0;            // units sent to customers over the period
     double boughtInPrice = 0.0;   // what the retailer pays the brand per unit
-    double shippingCost = 0.0;    // the retailer's fulfilment cost per unit
+    double shippingCost = 0.0;    // the retailer's cost to pick, pack and ship one unit
     double vatRate = 0.0;         // e.g. 0.20 for UK VAT
-    double deliveryCharge = 0.0;  // what the customer pays the retailer for delivery
-    double paymentFeeRate = 0.0;  // card and checkout fees, as a share of what the customer pays
+    double deliveryCharge = 0.0;  // delivery fee the customer pays the retailer
+    double returnsRate = 0.0;     // share of units sent that come back, e.g. 0.20
     double targetMargin = 0.0;    // target share of net revenue kept as margin, e.g. 0.30
 
     // What the customer pays in total at a given shelf price.
     double customerPaysAt(double price) const;
 
-    // Revenue after VAT at a given shelf price, including delivery income.
+    // Revenue after VAT from one order that is kept, including delivery income.
     double netRevenueAt(double price) const;
 
-    // Margin on a single unit at a given shelf price.
+    // Margin per unit sent, after returns, at a given shelf price.
     double unitMarginAt(double price) const;
 
-    // Unit margin as a share of net revenue.
+    // Margin as a share of the revenue the retailer keeps after returns.
     double marginRateAt(double price) const;
 
     // GCBM for the period if every unit had sold at `price`.
@@ -53,7 +55,7 @@ public:
     double targetPrice() const;
 
     // Reads every product from CSV text with a header row. Columns are matched
-    // by name; delivery_charge, payment_fee_rate and target_margin are optional
+    // by name; delivery_charge, returns_rate and target_margin are optional
     // and default to 0. `source` names the input in error messages. Returns
     // false and fills `error` on bad input.
     static bool loadFromCsv(std::istream& in, const std::string& source,

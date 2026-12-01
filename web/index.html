@@ -161,25 +161,18 @@
   <div class="layout">
     <section aria-labelledby="inputs-title">
       <div class="controls">
-        <label class="field">Scenario
-          <select id="scenario">
-            <option value="sample">Real UK prices, Dec 2026</option>
-            <option value="loss">A product that loses money</option>
-            <option value="undercut">Undercut by a discounter</option>
-          </select>
-        </label>
         <label class="field">Retailer<input id="retailer" value="Net-a-Porter"></label>
-        <button type="button" id="reset">Reset</button>
+        <button type="button" id="reset">Reset to sample data</button>
       </div>
 
       <div class="inputs">
       <div class="sheet-block">
         <h2 id="inputs-title">Products</h2>
-        <p class="note">Prices and delivery include VAT and are in pounds. Bought-in price and shipping are the retailer's cost per unit. Card fee, VAT and target margin are percentages; the target margin is the share of revenue after VAT the retailer wants to keep.</p>
+        <p class="note">Price and delivery fee are what the customer pays, including VAT. Bought-in price and fulfilment cost (picking, packing and shipping) are what each unit costs the retailer. Returns % is the share of units sent back. Target margin % is the share of revenue after VAT the retailer wants to keep. Load your own products with Import CSV.</p>
         <div class="scroll">
           <table class="sheet" id="products-table">
             <thead><tr>
-              <th>Code</th><th>Product</th><th class="n">Price</th><th class="n">Delivery</th><th class="n">Units sold</th><th class="n">Bought in</th><th class="n">Shipping</th><th class="n">Card fee %</th><th class="n">VAT %</th><th class="n">Target margin %</th><th><span class="sr-only">Remove</span></th>
+              <th>Code</th><th>Product</th><th class="n">Price</th><th class="n">Delivery fee</th><th class="n">Units sold</th><th class="n">Returns %</th><th class="n">Bought in</th><th class="n">Fulfilment cost</th><th class="n">VAT %</th><th class="n">Target margin %</th><th><span class="sr-only">Remove</span></th>
             </tr></thead>
             <tbody></tbody>
           </table>
@@ -194,11 +187,11 @@
 
       <div class="sheet-block">
         <h2>Competitor prices</h2>
-        <p class="note">Each row needs the product code it belongs to. Delivery is what a customer pays them to have one pair delivered. Untick a row, or switch a competitor off, to leave it out of the analysis.</p>
+        <p class="note">Each row needs the product code it belongs to. Delivery fee is what a customer pays them to have one pair delivered. Untick a row, or switch a competitor off, to leave it out of the analysis.</p>
         <div class="chips" id="competitor-filter" role="group" aria-label="Competitors included in the analysis"></div>
         <div class="scroll">
           <table class="sheet" id="prices-table">
-            <thead><tr><th class="use">Use</th><th>Code</th><th>Competitor</th><th class="n">Price</th><th class="n">Delivery</th><th><span class="sr-only">Remove</span></th></tr></thead>
+            <thead><tr><th class="use">Use</th><th>Code</th><th>Competitor</th><th class="n">Price</th><th class="n">Delivery fee</th><th><span class="sr-only">Remove</span></th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
@@ -244,9 +237,9 @@ const PRODUCT_COLS = [
   { key: "price", cls: "num", field: "retail_price" },
   { key: "delivery", cls: "num", field: "delivery_charge" },
   { key: "units", cls: "num", field: "units_sold" },
+  { key: "returns", cls: "num pct", field: "returns_rate", pct: true },
   { key: "boughtIn", cls: "num", field: "bought_in_price" },
   { key: "shipping", cls: "num", field: "shipping_cost" },
-  { key: "fee", cls: "num pct", field: "payment_fee_rate", pct: true },
   { key: "vat", cls: "num pct", field: "vat_rate", pct: true },
   { key: "target", cls: "num pct", field: "target_margin", pct: true },
 ];
@@ -263,39 +256,19 @@ const PCT_FIELDS = new Set(PRODUCT_COLS.filter((c) => c.pct).map((c) => c.field)
 const toFraction = (v) => (v === "" || isNaN(Number(v)) ? v : String(+(Number(v) / 100).toFixed(6)));
 const toPercent = (v) => (v === "" || isNaN(Number(v)) ? v : String(+(Number(v) * 100).toFixed(4)));
 
-// Rows in on-screen order (see PRODUCT_COLS and PRICE_COLS).
-const SCENARIOS = {
-  sample: {
-    products: [
-      ["NAP001", "Birkenstock Arizona suede sandals", "105", "7.00", "2000", "48.00", "6.50", "2", "20", "35"],
-      ["NAP002", "adidas Originals Samba OG leather sneakers", "100", "7.00", "3000", "43.00", "6.50", "2", "20", "40"],
-    ],
-    prices: [
-      ["NAP001", "Birkenstock (brand site)", "105", "5.95"],
-      ["NAP001", "Selfridges", "105", "5.95"],
-      ["NAP002", "adidas (brand site)", "95", "0"],
-      ["NAP002", "JD Sports", "95", "0"],
-      ["NAP002", "Selfridges", "94.99", "5.95"],
-    ],
-  },
-  loss: {
-    products: [
-      ["NAP001", "Birkenstock Arizona suede sandals", "105", "7.00", "2000", "88.00", "6.50", "2", "20", "35"],
-    ],
-    prices: [
-      ["NAP001", "Birkenstock (brand site)", "105", "5.95"],
-      ["NAP001", "Selfridges", "105", "5.95"],
-    ],
-  },
-  undercut: {
-    products: [
-      ["NAP002", "adidas Originals Samba OG leather sneakers", "100", "7.00", "3000", "43.00", "6.50", "2", "20", "40"],
-    ],
-    prices: [
-      ["NAP002", "adidas (brand site)", "95", "0"],
-      ["NAP002", "Discount outlet", "55", "3.99"],
-    ],
-  },
+// The sample data, in on-screen order (see PRODUCT_COLS and PRICE_COLS).
+const SAMPLE = {
+  products: [
+    ["NAP001", "Birkenstock Arizona suede sandals", "105", "7.00", "2000", "20", "48.00", "6.50", "20", "35"],
+    ["NAP002", "adidas Originals Samba OG leather sneakers", "100", "7.00", "3000", "20", "43.00", "6.50", "20", "40"],
+  ],
+  prices: [
+    ["NAP001", "Birkenstock (brand site)", "105", "5.95"],
+    ["NAP001", "Selfridges", "105", "5.95"],
+    ["NAP002", "adidas (brand site)", "95", "0"],
+    ["NAP002", "JD Sports", "95", "0"],
+    ["NAP002", "Selfridges", "94.99", "5.95"],
+  ],
 };
 
 const $ = (s) => document.querySelector(s);
@@ -345,13 +318,13 @@ function addRow(body, cols, values = [], included = true) {
   return tr;
 }
 
-function loadScenario(name) {
+function loadSample() {
   document.querySelectorAll(".importer").forEach((panel) => { panel.hidden = true; });
   $("#retailer").value = "Net-a-Porter";
   productsBody.innerHTML = "";
   pricesBody.innerHTML = "";
-  SCENARIOS[name].products.forEach((r) => addRow(productsBody, PRODUCT_COLS, r));
-  SCENARIOS[name].prices.forEach((r) => addRow(pricesBody, PRICE_COLS, r));
+  SAMPLE.products.forEach((r) => addRow(productsBody, PRODUCT_COLS, r));
+  SAMPLE.prices.forEach((r) => addRow(pricesBody, PRICE_COLS, r));
   run();
 }
 
@@ -436,7 +409,7 @@ const ALIASES = {
   retail_price: ["retail_price", "price", "shelf_price"], units_sold: ["units_sold", "units"],
   bought_in_price: ["bought_in_price", "bought_in", "cost"], shipping_cost: ["shipping_cost", "shipping"],
   vat_rate: ["vat_rate", "vat"], competitor: ["competitor", "seller", "retailer"],
-  delivery_charge: ["delivery_charge", "delivery"], payment_fee_rate: ["payment_fee_rate", "card_fee", "fee"],
+  delivery_charge: ["delivery_charge", "delivery", "delivery_fee"], returns_rate: ["returns_rate", "returns", "return_rate"],
   target_margin: ["target_margin", "target"],
 };
 
@@ -462,7 +435,7 @@ function importInto(kind, text) {
   const table = parseCsv(text);
   if (kind === "products") {
     const m = mapColumns(table, ["product_code", "product_name", "retail_price", "units_sold", "bought_in_price", "shipping_cost", "vat_rate"],
-      ["retailer", "delivery_charge", "payment_fee_rate", "target_margin"]);
+      ["retailer", "delivery_charge", "returns_rate", "target_margin"]);
     if (m.error) return m.error;
     const first = m.rows[0];
     if (first("retailer")) $("#retailer").value = first("retailer");
@@ -484,7 +457,7 @@ function openImporter(kind) {
   const panel = $(`#import-${kind}`);
   if (!panel.hidden) { panel.hidden = true; return; }
   const example = kind === "products"
-    ? `${PRODUCT_HEADER}\nNet-a-Porter,£,NAP003,Example loafers,450,7.00,800,190,6.50,0.02,0.20,0.40`
+    ? `${PRODUCT_HEADER}\nNet-a-Porter,£,NAP003,Example loafers,450,7.00,800,0.25,190,6.50,0.20,0.40`
     : `${PRICE_HEADER}\nNAP001,Mytheresa,105,0`;
   panel.innerHTML = `
     <p>Paste CSV with a header row, or choose a file. Columns can be in any order, and extra columns are ignored. Rates in the file are fractions (0.20 for 20%). Importing replaces the table.</p>
@@ -645,8 +618,8 @@ function run() {
     // The C++ error counts CSV lines (header = line 1); show table rows and plain column names instead.
     // Percentages were sent as fractions, so show the value as the user typed it.
     const names = { retail_price: "price", units_sold: "units sold", bought_in_price: "bought-in price",
-      shipping_cost: "shipping", vat_rate: "VAT %", delivery_charge: "delivery",
-      payment_fee_rate: "card fee %", target_margin: "target margin %" };
+      shipping_cost: "fulfilment cost", vat_rate: "VAT %", delivery_charge: "delivery fee",
+      returns_rate: "returns %", target_margin: "target margin %" };
     const friendly = result.text
       .replace(/line (\d+)/, (_, n) => `row ${n - 1}`)
       .replace(/'([^']*)' is not a valid (\w+)$/, (_, v, c) =>
@@ -696,15 +669,14 @@ document.addEventListener("input", (e) => {
 document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("click", () => {
   const isProducts = btn.dataset.add === "products";
   const tr = addRow(isProducts ? productsBody : pricesBody, isProducts ? PRODUCT_COLS : PRICE_COLS,
-    isProducts ? ["", "", "", "7.00", "", "", "", "2", "20", ""] : [productsBody.querySelector("input")?.value || ""]);
+    isProducts ? ["", "", "", "7.00", "", "", "", "", "20", ""] : [productsBody.querySelector("input")?.value || ""]);
   tr.querySelector("input").focus();
 }));
 document.querySelectorAll("[data-import]").forEach((b) => b.addEventListener("click", () => openImporter(b.dataset.import)));
 document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copyCsv(b.dataset.copy, b)));
-$("#scenario").addEventListener("change", (e) => loadScenario(e.target.value));
-$("#reset").addEventListener("click", () => loadScenario($("#scenario").value));
+$("#reset").addEventListener("click", loadSample);
 
-loadScenario("sample");
+loadSample();
 try {
   pricing = await loadPricing("pricing.wasm");
   run();

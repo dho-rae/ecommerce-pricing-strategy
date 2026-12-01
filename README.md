@@ -31,14 +31,15 @@ Matching a cheaper competitor lowers the margin on every unit, so it's only wort
 For each product, at a given shelf price:
 
 ```
-customer pays  = shelf price + delivery charge
-net revenue    = customer pays ÷ (1 + VAT)
-unit margin    = net revenue − card fee × customer pays − bought-in price − shipping cost
-margin rate    = unit margin ÷ net revenue
+customer pays  = shelf price + delivery fee
+net revenue    = customer pays ÷ (1 + VAT)                      per order kept
+unit margin    = (1 − returns) × (net revenue − bought-in price)
+                 − (1 + returns) × fulfilment cost              per unit sent
+margin rate    = unit margin ÷ ((1 − returns) × net revenue)
 GCBM           = units sold × unit margin
 ```
 
-Prices include VAT, so VAT is taken off before costs are subtracted. Card fees are charged on the full amount the customer pays. Delivery is treated per unit, as if each order holds one item. The **break-even price** is the shelf price where the unit margin reaches zero, and the **target price** is the lowest shelf price that meets the target margin.
+Prices include VAT, so VAT is taken off before costs are subtracted. The **delivery fee** is what the customer pays the retailer for delivery, so it counts as income. The **fulfilment cost** is what it costs the retailer to pick, pack and ship each unit. Returned items are refunded in full, delivery fee included, and go back into stock to be sold again, but they cost fulfilment twice: once out and once back. Delivery is treated per unit, as if each order holds one item. The **break-even price** is the shelf price where the unit margin reaches zero, and the **target price** is the lowest shelf price that meets the target margin.
 
 To match a competitor, the retailer would set its shelf price so customers pay the same total as at that competitor, delivery included. The tool compares against the competitor where customers pay least, and gives one of five verdicts:
 
@@ -55,45 +56,45 @@ To match a competitor, the retailer would set its shelf price so customers pay t
 All prices are in pounds sterling and include 20% UK VAT.
 
 - **Shelf prices and delivery charges are real.** They are full (non-sale) list prices for core colourways and standard UK delivery for a single pair, from public pages in December 2026 (see [Sources](#sources)). Prices change and vary by colourway, so treat them as a snapshot. Delivery is the standard non-member rate for a single pair, so it's free where the price already passes a retailer's free-delivery threshold. Mr Porter is left out because it belongs to the same group as Net-a-Porter.
-- **Units sold, bought-in prices, shipping costs, card fees and target margins are illustrative.** Retailers don't publish these, so I chose plausible values to show the method. Bought-in prices assume a typical wholesale price of a little under half the shelf price, shipping is a flat £6.50 per unit, and card fees are 2%.
+- **Units sold, returns, bought-in prices, fulfilment costs and target margins are illustrative.** Retailers don't publish these, so I chose plausible values to show the method. Bought-in prices assume a typical wholesale price of a little under half the shelf price, fulfilment is a flat £6.50 per unit, and one in five pairs is returned.
 
 Columns are matched by name, so they can come in any order. Rates are fractions (0.20 for 20%).
 
 | File | Required columns | Optional columns (default 0) |
 |---|---|---|
-| `data/retailer_products.csv` | `retailer, product_code, product_name, currency, retail_price, units_sold, bought_in_price, shipping_cost, vat_rate` | `delivery_charge, payment_fee_rate, target_margin` |
+| `data/retailer_products.csv` | `retailer, product_code, product_name, currency, retail_price, units_sold, bought_in_price, shipping_cost, vat_rate` | `delivery_charge, returns_rate, target_margin` |
 | `data/competitor_prices.csv` | `product_code, competitor, retail_price` | `delivery_charge` |
 
 ## Results
 
 ```
 NAP001  Birkenstock Arizona suede sandals
-  Units sold: 2000   Break-even price: £60.01   Target margin: 35.0% (price: £97.47)
+  Units sold: 2000   Returns: 20.0%   Break-even price: £62.30   Target margin: 35.0% (price: £99.62)
 
   Seller                          Price  Delivery Customer pays  Margin*          GCBM*
-  Net-a-Porter                  £105.00     £7.00       £112.00    39.2%     £73,186.67
-  Birkenstock (brand site)      £105.00     £5.95       £110.95    38.7%     £71,478.67
-  Selfridges                    £105.00     £5.95       £110.95    38.7%     £71,478.67
+  Net-a-Porter                  £105.00     £7.00       £112.00    38.1%     £56,933.33
+  Birkenstock (brand site)      £105.00     £5.95       £110.95    37.5%     £55,533.33
+  Selfridges                    £105.00     £5.95       £110.95    37.5%     £55,533.33
   * Net-a-Porter's margin and GCBM if customers paid the same as at that seller, with volume unchanged.
 
   Verdict: Can match
-  Recommendation: Customers pay £1.05 more at Net-a-Porter than at Birkenstock (brand site), which charges £110.95 including delivery. Matching them means a price of £103.95, keeping the margin at 38.7%, above the 35.0% target. It would cut GCBM by £1,708.00 at current volume, so it pays off only if unit sales rise by at least 2.4%.
+  Recommendation: Customers pay £1.05 more at Net-a-Porter than at Birkenstock (brand site), which charges £110.95 including delivery. Matching them means a price of £103.95, keeping the margin at 37.5%, above the 35.0% target. It would cut GCBM by £1,400.00 at current volume, so it pays off only if unit sales rise by at least 2.5%.
 
 NAP002  adidas Originals Samba OG leather sneakers
-  Units sold: 3000   Break-even price: £53.86   Target margin: 40.0% (price: £96.12)
+  Units sold: 3000   Returns: 20.0%   Break-even price: £56.30   Target margin: 40.0% (price: £98.50)
 
   Seller                          Price  Delivery Customer pays  Margin*          GCBM*
-  Net-a-Porter                  £100.00     £7.00       £107.00    42.1%    £112,580.00
-  adidas (brand site)            £95.00     £0.00        £95.00    35.1%     £83,300.00
-  JD Sports                      £95.00     £0.00        £95.00    35.1%     £83,300.00
-  Selfridges                     £94.99     £5.95       £100.94    38.8%     £97,793.60
+  Net-a-Porter                  £100.00     £7.00       £107.00    40.8%     £87,400.00
+  adidas (brand site)            £95.00     £0.00        £95.00    33.4%     £63,400.00
+  JD Sports                      £95.00     £0.00        £95.00    33.4%     £63,400.00
+  Selfridges                     £94.99     £5.95       £100.94    37.3%     £75,280.00
   * Net-a-Porter's margin and GCBM if customers paid the same as at that seller, with volume unchanged.
 
   Verdict: Don't match
-  Recommendation: Customers pay £12.00 more at Net-a-Porter than at adidas (brand site), which charges £95.00 including delivery. Matching them means a price of £88.00, which cuts the margin to 35.1%, below the 40.0% target. Hold the price unless the target can flex.
+  Recommendation: Customers pay £12.00 more at Net-a-Porter than at adidas (brand site), which charges £95.00 including delivery. Matching them means a price of £88.00, which cuts the margin to 33.4%, below the 40.0% target. Hold the price unless the target can flex.
 ```
 
-Net-a-Porter's £7 delivery charge changes the picture. On the Birkenstock, the shelf price matches everyone at £105, but customers pay £1.05 more in total. Closing that gap keeps the margin well above the 35% target and would pay for itself with a 2.4% rise in sales, so it's a reasonable match. On the Samba, adidas and JD Sports both deliver for free, so customers pay £12 more at Net-a-Porter. Matching would pull the margin down to 35.1%, below the 40% target, so the advice is to hold.
+Net-a-Porter's £7 delivery charge changes the picture. On the Birkenstock, the shelf price matches everyone at £105, but customers pay £1.05 more in total. Closing that gap keeps the margin above the 35% target and would pay for itself with a 2.5% rise in sales, so it's a reasonable match. On the Samba, adidas and JD Sports both deliver for free, so customers pay £12 more at Net-a-Porter. Matching would pull the margin down to 33.4%, below the 40% target, so the advice is to hold.
 
 ## How to run
 
@@ -148,7 +149,7 @@ data/                  input files
 - **The recommendations hold up.** The original told one product to move to a price that still lost money. It told another to cut its price by 25%, which at constant volume would have more than halved its GCBM.
 - **The labels are honest.** Figures labelled "competitor GCBM" were really the retailer's own margin at each competitor's price. The competitor data now holds only a price, and the output says whose GCBM is shown.
 - **VAT is handled correctly.** It's now removed from the shelf price (`price ÷ 1.2`), not taken off as a flat 21%.
-- **Target margin, delivery and card fees.** The original only knew shelf price, VAT and costs. Products can now carry a target margin, which mirrors the margin targets in my original Excel workflow, and the comparison uses what customers pay including delivery, with card fees taken off the margin.
+- **Target margin, delivery and returns.** The original only knew shelf price, VAT and costs. Products can now carry a target margin, which mirrors the margin targets in my original Excel workflow, the comparison uses what customers pay including delivery, and returns are costed in.
 - **Columns are matched by name.** Input files are read by header, so columns can come in any order and new optional columns don't break old files.
 - **Errors are return values, not exceptions.** Parsing reports problems through return values, which keeps the control flow explicit and lets the same code compile for the browser, where the WebAssembly C++ library has no exception support.
 - **New:** shared CSV parsing with input validation, a Makefile, tests, automated builds, a live browser demo and real shelf prices.

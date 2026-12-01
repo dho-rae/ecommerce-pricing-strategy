@@ -58,7 +58,7 @@ void analyseProduct(std::ostream& out, const ProductData& product,
     double targetPrice = product.targetPrice();
 
     out << product.productCode << "  " << product.productName << "\n";
-    out << "  Units sold: " << product.unitsSold
+    out << "  Units sold: " << product.unitsSold << "   Returns: " << percent(product.returnsRate)
         << "   Break-even price: " << money(cur, breakEven);
     if (hasTarget) {
         out << "   Target margin: " << percent(product.targetMargin)
@@ -98,7 +98,7 @@ void analyseProduct(std::ostream& out, const ProductData& product,
             advice << ", which would leave customers paying more than at " << cheapest->competitor
                    << ", which charges " << money(cur, cheapest->customerPays())
                    << " including delivery. Changing the price alone won't fix this, so review"
-                   << " the bought-in price, shipping cost or fees.";
+                   << " the bought-in price, fulfilment cost or returns.";
         } else {
             advice << ".";
         }

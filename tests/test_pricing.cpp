@@ -83,14 +83,15 @@ int main() {
               prices.size() == 1 && near(prices[0].customerPays(), 98.99),
           "columns can come in any order; customer pays includes delivery");
 
-    // Delivery income, payment fees and target margin.
+    // Delivery income, returns and target margin.
     ProductData q = sample();
-    q.deliveryCharge = 6.0;    // customer pays 126 in total
-    q.paymentFeeRate = 0.025;  // fee 3.15
-    // net = 126 / 1.2 = 105; margin = 105 - 3.15 - 50 - 10 = 41.85
-    check(near(q.unitMarginAt(120.0), 41.85), "delivery income and payment fees are counted");
-    check(near(q.marginRateAt(120.0), 41.85 / 105.0), "margin rate is a share of net revenue");
-    check(near(q.unitMarginAt(q.breakEvenPrice()), 0.0), "break-even includes delivery and fees");
+    q.deliveryCharge = 6.0;  // customer pays 126 in total, net 105
+    check(near(q.unitMarginAt(120.0), 105.0 - 50.0 - 10.0), "delivery income is counted");
+    q.returnsRate = 0.2;
+    // kept 0.8 * (105 - 50) = 44, fulfilment 1.2 * 10 = 12, margin 32
+    check(near(q.unitMarginAt(120.0), 32.0), "returns refund the sale and cost fulfilment twice");
+    check(near(q.marginRateAt(120.0), 32.0 / (0.8 * 105.0)), "margin rate is a share of revenue kept");
+    check(near(q.unitMarginAt(q.breakEvenPrice()), 0.0), "break-even includes delivery and returns");
     q.targetMargin = 0.30;
     check(near(q.marginRateAt(q.targetPrice()), 0.30), "target price hits the target margin");
 
