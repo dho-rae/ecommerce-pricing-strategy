@@ -1,0 +1,4 @@
+pricing_analysis
+*.o
+.DS_Store
+*.xcodeproj/xcuserdata/

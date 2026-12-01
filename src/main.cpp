@@ -1,114 +1,151 @@
+// Competitive pricing check for an online retailer.
 //
-//  main.cpp
-//  priceComparison
+// For each of our products, compares our shelf price with competitors',
+// works out what our GCBM would be at each competitor's price, and says
+// whether matching the cheapest competitor could pay off.
 //
-//  Created by Raeesa Dhoda on 03/12/2023.
-//
+// Usage: pricing_analysis [company_products.csv] [competitor_prices.csv]
 
-// main.cpp
-
+#include "competitorPrice.hpp"
 #include "productData.hpp"
-#include "competitorProductData.hpp"
-#include <iostream>
-#include <fstream>
-#include <vector>
+
 #include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
 
-using namespace std;
+namespace {
 
-int main() {
+const std::string kCompanyName = "Net-a-Porter";
 
-    ifstream myFile("/Users/raeesauser/Desktop/ProgramingWithC++/Assignments/Project/Company_Data.txt");
-    vector<productData> myProducts;
-
-    ifstream competitorFile("/Users/raeesauser/Desktop/ProgramingWithC++/Assignments/Project/Competitor_Pricing.txt");
-    vector<competitorProductData> competitorProducts;
-
-    while (true) {
-        competitorProductData competitorProduct;
-
-        if (competitorProduct.readFileData(competitorFile)) {
-            competitorProducts.push_back(competitorProduct);
-        } else {
-            break; // End of file reached
-        }
+// Formats an amount as e.g. "£12,525.00" or "-£1,050.50".
+std::string money(const std::string& currency, double amount) {
+    std::ostringstream digits;
+    digits << std::fixed << std::setprecision(2) << std::fabs(amount);
+    std::string text = digits.str();
+    for (int i = static_cast<int>(text.find('.')) - 3; i > 0; i -= 3) {
+        text.insert(static_cast<std::size_t>(i), ",");
     }
-
-    while (true) {
-        productData myProduct;
-
-        if (myProduct.readFileData(myFile)) {
-            myProducts.push_back(myProduct);
-
-            // Print company details
-            cout << myProduct.productCode << ", Net a Porter, Retail Price: " << myProduct.currency << myProduct.retailPrice << ", GCBM: "<< myProduct.currency << myProduct.computeGCBM() << endl;
-            cout << endl;
-
-            // Print competitor details
-            for (auto& competitorProduct : competitorProducts) {
-                if (myProduct.productCode == competitorProduct.productCode) {
-                    competitorProduct.taxRate = myProduct.taxRate;
-                    competitorProduct.shippingCost = myProduct.shippingCost;
-                    competitorProduct.boughtInPrice = myProduct.boughtInPrice;
-                    competitorProduct.unitsSold = myProduct.unitsSold;
-                    cout << competitorProduct.productCode << ", " << competitorProduct.competitor << ", Retail Price: " << competitorProduct.currency << competitorProduct.retailPrice << ", GCBM: " << competitorProduct.currency << competitorProduct.computeGCBM() << endl;
-                }
-            }
-
-            // Recommend adjustments based on GCBM
-            double recommendedRetailPrice = 0.0;
-
-            if (myProduct.computeGCBM() < 0) {
-                // Case: myProduct.computeGCBM() is negative
-                double maxCompetitorGCBM = numeric_limits<double>::lowest();
-
-                for (const auto& competitorProduct : competitorProducts) {
-                    if (myProduct.productCode == competitorProduct.productCode && competitorProduct.computeGCBM() > maxCompetitorGCBM) {
-                        maxCompetitorGCBM = competitorProduct.computeGCBM();
-                        recommendedRetailPrice = competitorProduct.retailPrice;
-                    }
-                }
-                cout << endl;
-                if (recommendedRetailPrice > 0) {
-                    double adjustmentDirection = recommendedRetailPrice - myProduct.retailPrice;
-                    cout << "Consider adjusting the retail price from $" << myProduct.retailPrice
-                         << " to $" << recommendedRetailPrice << " to make GCBM positive." << endl;
-                } else {
-                    cout << endl;
-                    cout << "No adjustment recommended for product " << myProduct.productCode << "." << endl;
-                }
-            } else {
-                // Case: myProduct.computeGCBM() is non-negative
-                double minPositiveCompetitorGCBM = numeric_limits<double>::max();
-
-                for (const auto& competitorProduct : competitorProducts) {
-                    if (myProduct.productCode == competitorProduct.productCode && competitorProduct.computeGCBM() > 0 &&
-                        competitorProduct.retailPrice < minPositiveCompetitorGCBM) {
-                        minPositiveCompetitorGCBM = competitorProduct.retailPrice;
-                        recommendedRetailPrice = competitorProduct.retailPrice;
-                    }
-                }
-
-                if (recommendedRetailPrice > 0) {
-                    double adjustmentDirection = recommendedRetailPrice - myProduct.retailPrice;
-                    cout << endl;
-                    cout << "Consider adjusting the retail price from $" << myProduct.retailPrice
-                         << " to $" << recommendedRetailPrice << " to match the smallest competitor with positive GCBM." << endl;
-                } else {
-                    cout << endl;
-                    cout << "No adjustment recommended for product " << myProduct.productCode << "." << endl;
-                }
-            }
-
-            cout << endl;
-        } else {
-            break; // End of file reached
-        }
-    }
-
-    return 0;
+    return (amount < 0 ? "-" : "") + currency + text;
 }
 
+std::string percent(double fraction) {
+    std::ostringstream out;
+    out << std::fixed << std::setprecision(1) << fraction * 100.0 << "%";
+    return out.str();
+}
 
+void printRow(const std::string& seller, const std::string& price,
+              const std::string& gcbm) {
+    std::cout << "  " << std::left << std::setw(26) << seller << std::right
+              << std::setw(10) << price << std::setw(16) << gcbm << "\n";
+}
 
+void analyseProduct(const ProductData& product,
+                    const std::vector<CompetitorPrice>& allPrices) {
+    const std::string& cur = product.currency;
 
+    std::vector<CompetitorPrice> rivals;
+    for (const auto& c : allPrices) {
+        if (c.productCode == product.productCode) {
+            rivals.push_back(c);
+        }
+    }
+
+    std::cout << product.productCode << "  " << product.productName << "\n";
+    std::cout << "  Units sold: " << product.unitsSold
+              << "   Break-even price: " << money(cur, product.breakEvenPrice())
+              << "\n\n";
+    printRow("Seller", "Price", "Our GCBM*");
+    printRow(kCompanyName + " (us)", money(cur, product.retailPrice),
+             money(cur, product.gcbm()));
+    for (const auto& c : rivals) {
+        printRow(c.competitor, money(cur, c.retailPrice),
+                 money(cur, product.gcbmAt(c.retailPrice)));
+    }
+    std::cout << "  * GCBM we would make at that price, with volume unchanged.\n\n";
+
+    // Recommendation
+    std::cout << "  Recommendation: ";
+
+    if (rivals.empty()) {
+        std::cout << "no competitor prices on file, so no change suggested.\n\n";
+        return;
+    }
+
+    auto cheapest = std::min_element(
+        rivals.begin(), rivals.end(),
+        [](const CompetitorPrice& a, const CompetitorPrice& b) {
+            return a.retailPrice < b.retailPrice;
+        });
+    double cheapestPrice = cheapest->retailPrice;
+    double breakEven = product.breakEvenPrice();
+
+    if (product.gcbm() <= 0) {
+        std::cout << "this product loses money at " << money(cur, product.retailPrice)
+                  << ". It needs a price of at least " << money(cur, breakEven)
+                  << " to break even";
+        if (cheapestPrice < breakEven) {
+            std::cout << ", which is above the cheapest competitor ("
+                      << cheapest->competitor << ", " << money(cur, cheapestPrice)
+                      << "). Price changes alone won't fix this, so review the "
+                         "bought-in price or shipping cost.\n\n";
+        } else {
+            std::cout << ".\n\n";
+        }
+        return;
+    }
+
+    if (product.retailPrice <= cheapestPrice) {
+        std::cout << "keep the price. We already match or beat the cheapest "
+                     "competitor ("
+                  << cheapest->competitor << ", " << money(cur, cheapestPrice)
+                  << ").\n\n";
+        return;
+    }
+
+    double gap = product.retailPrice - cheapestPrice;
+    if (cheapestPrice <= breakEven) {
+        std::cout << "we are " << money(cur, gap) << " above "
+                  << cheapest->competitor << ", but matching them would sell "
+                  << "below our break-even price, so hold the price.\n\n";
+        return;
+    }
+
+    // Matching the cheapest rival lowers margin per unit, so it only pays off
+    // if enough extra units are sold. Work out how many.
+    double currentMargin = product.unitMarginAt(product.retailPrice);
+    double matchedMargin = product.unitMarginAt(cheapestPrice);
+    double gcbmLost = product.gcbm() - product.gcbmAt(cheapestPrice);
+    double upliftNeeded = currentMargin / matchedMargin - 1.0;
+
+    std::cout << "we are " << money(cur, gap) << " above the cheapest competitor ("
+              << cheapest->competitor << ", " << money(cur, cheapestPrice)
+              << "). Matching them would cut GCBM by " << money(cur, gcbmLost)
+              << " at current volume, so it only pays off if unit sales rise by at least "
+              << percent(upliftNeeded) << ". Hold the price unless there is evidence "
+              << "of that much demand.\n\n";
+}
+
+}  // namespace
+
+int main(int argc, char* argv[]) {
+    std::string productsPath = argc > 1 ? argv[1] : "data/company_products.csv";
+    std::string pricesPath = argc > 2 ? argv[2] : "data/competitor_prices.csv";
+
+    try {
+        std::vector<ProductData> products = ProductData::loadFromCsv(productsPath);
+        std::vector<CompetitorPrice> prices = CompetitorPrice::loadFromCsv(pricesPath);
+
+        for (const auto& product : products) {
+            analyseProduct(product, prices);
+        }
+    } catch (const std::exception& error) {
+        std::cerr << "Error: " << error.what() << "\n";
+        return 1;
+    }
+    return 0;
+}

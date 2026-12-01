@@ -1,85 +1,59 @@
-//
-//  productData.cpp
-//  priceComparison
-//
-//  Created by Raeesa Dhoda on 03/12/2023.
-//
-
 #include "productData.hpp"
-#include <iostream>
+#include "csv.hpp"
+
 #include <fstream>
-#include <string>
+#include <stdexcept>
 
-using namespace std;
-
-productData::productData(){
+double ProductData::unitMarginAt(double price) const {
+    double priceExVat = price / (1.0 + vatRate);
+    return priceExVat - boughtInPrice - shippingCost;
 }
 
-productData::productData(const string productCode, const string productName, const string currency,
-                 int retailPrice, int unitsSold, double boughtInPrice, double shippingCost, double taxRate)
-    : productCode(productCode), productName(productName), currency(currency), retailPrice(retailPrice),
-      unitsSold(unitsSold), boughtInPrice(boughtInPrice), shippingCost(shippingCost), taxRate(taxRate) {}
+double ProductData::gcbmAt(double price) const {
+    return unitsSold * unitMarginAt(price);
+}
 
-productData::~productData() {}
+double ProductData::gcbm() const {
+    return gcbmAt(retailPrice);
+}
 
-bool productData::readFileData(ifstream& File) {
-    string lineOfData;
+double ProductData::breakEvenPrice() const {
+    return (boughtInPrice + shippingCost) * (1.0 + vatRate);
+}
 
-    if (getline(File, lineOfData) && !lineOfData.empty()) {
-        string::size_type start = 0;
-        string::size_type end;
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            productCode = lineOfData.substr(start, (end - start));
-            start = end + 1; // pass the ","
-        }
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            productName = lineOfData.substr(start, (end - start));
-            start = end + 1; // pass the ","
-        }
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            currency = lineOfData.substr(start, (end - start));
-            start = end + 1; // pass the ","
-        }
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            retailPrice = stoi(lineOfData.substr(start, (end - start)));
-            start = end + 1; // pass the ","
-        }
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            unitsSold = stoi(lineOfData.substr(start, (end - start)));
-            start = end + 1; // pass the ","
-        }
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            boughtInPrice = stod(lineOfData.substr(start, (end - start)));
-            start = end + 1; // pass the ","
-        }
-
-        end = lineOfData.find(',', start);
-        if (end != string::npos) {
-            shippingCost = stod(lineOfData.substr(start, (end - start)));
-            start = end + 1; // pass the ","
-        }
-
-        taxRate = stod(lineOfData.substr(start));
-
-        return true;
-
-    } else {
-        return false;
+std::vector<ProductData> ProductData::loadFromCsv(const std::string& path) {
+    std::ifstream file(path);
+    if (!file) {
+        throw std::runtime_error("Could not open " + path);
     }
-}
 
-double productData::computeGCBM() const {
-    return unitsSold * (retailPrice * (1 - taxRate) - boughtInPrice - shippingCost);
+    std::vector<ProductData> products;
+    std::string line;
+    int lineNumber = 0;
+    std::getline(file, line);  // skip the header row
+    ++lineNumber;
+
+    while (std::getline(file, line)) {
+        ++lineNumber;
+        if (line.empty() || line == "\r") {
+            continue;
+        }
+        std::vector<std::string> f = splitCsvLine(line);
+        if (f.size() != 8) {
+            throw std::runtime_error(path + ", line " + std::to_string(lineNumber) +
+                                     ": expected 8 columns, found " +
+                                     std::to_string(f.size()));
+        }
+        ProductData p;
+        p.productCode = f[0];
+        p.productName = f[1];
+        p.currency = f[2];
+        p.retailPrice = parseNumber(f[3], path, lineNumber, "retail_price");
+        p.unitsSold = static_cast<int>(parseNumber(f[4], path, lineNumber, "units_sold"));
+        p.boughtInPrice = parseNumber(f[5], path, lineNumber, "bought_in_price");
+        p.shippingCost = parseNumber(f[6], path, lineNumber, "shipping_cost");
+        p.vatRate = parseNumber(f[7], path, lineNumber, "vat_rate");
+        products.push_back(p);
+    }
+    return products;
 }
