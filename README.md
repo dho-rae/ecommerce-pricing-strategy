@@ -8,7 +8,7 @@ You give it a retailer's sales and cost figures for each product, plus the price
 
 ## Why I built it
 
-This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I chose it because it let me revisit a tool I'd built at work. As a data analyst at an online retailer, I set up a competitor pricing workflow. Competitor prices came from Price2Spy, a price-monitoring service. I modelled margins in Excel and shared the results through AWS QuickSight dashboards.
+This was the first project of my MSc in Computer Science at Boston University (CS231, Programming with C++, 2023). I chose it because it let me revisit a tool I'd built at work. As a data analyst at an online retailer, I set up a competitor pricing workflow. Competitor prices came from Price2Spy, a price-monitoring service. I calculated margins in Excel, tracked them against predetermined margin targets, and shared the results through AWS QuickSight dashboards.
 
 That workflow did its job, but it had weak spots. It depended on manual updates and on spreadsheet formulas that were easy to break, and it showed where the retailer's prices differed from competitors' without saying what to do about it. Rebuilding the logic in C++, and refining it in 2026, let me fix those weaknesses:
 
