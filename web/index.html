@@ -69,7 +69,7 @@
   table.sheet input:hover { background: #fafafa; }
   table.sheet input:focus { background: #fff5f4; outline: none; box-shadow: inset 0 -2px 0 var(--accent); }
   table.sheet input.num { text-align: right; min-width: 64px; }
-  table.sheet input.wide { min-width: 250px; }
+  table.sheet input.wide { min-width: 210px; }
   table.sheet input.code { min-width: 70px; }
   td.del-cell { width: 34px; text-align: center; }
   .row-del { border: 0; padding: 6px 8px; color: var(--ink-3); font-size: 17px; line-height: 1; background: none; }
@@ -77,6 +77,23 @@
   .add-row { margin-top: 10px; font-size: 14px; border: 0; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
   .add-row:hover { background: none; color: var(--accent); }
 
+  .table-actions { display: flex; gap: 20px; flex-wrap: wrap; align-items: baseline; }
+  .copied { font-size: 13px; color: var(--ink-3); }
+  .importer { margin-top: 12px; border: 1px solid var(--ink); padding: 14px; display: grid; gap: 10px; }
+  .importer p { margin: 0; font-size: 14px; color: var(--ink-2); }
+  .importer code { font: 12.5px var(--mono); background: #f3f3f3; padding: 1px 4px; overflow-wrap: anywhere; }
+  .importer textarea { width: 100%; min-height: 120px; font: 13px/1.45 var(--mono); border: 1px solid var(--rule); padding: 8px; resize: vertical; }
+  .importer .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .importer .msg { font-size: 14px; }
+  .importer .msg.bad { color: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+  .chip { font-size: 13px; padding: 5px 10px; border: 1px solid var(--ink); background: var(--ink); color: #fff; }
+  .chip:hover { background: #333; color: #fff; }
+  .chip[aria-pressed="false"] { background: var(--paper); color: var(--ink-3); border-color: var(--rule); text-decoration: line-through; }
+  .chip[aria-pressed="false"]:hover { color: var(--ink); background: var(--paper); }
+  table.sheet th.use, td.use-cell { width: 44px; text-align: center; }
+  td.use-cell input { width: 16px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+  tr.off td input:not([type=checkbox]) { color: var(--ink-3); text-decoration: line-through; }
   .results h2 { margin-bottom: 14px; }
   .loading { color: var(--ink-3); font-size: 14px; }
   .error { border-left: 4px solid var(--accent); padding: 10px 14px; background: #fbf1f0; margin-bottom: 18px; }
@@ -152,19 +169,30 @@
             <tbody></tbody>
           </table>
         </div>
-        <button type="button" class="add-row" data-add="products">Add a product</button>
+        <div class="table-actions">
+          <button type="button" class="add-row" data-add="products">Add a product</button>
+          <button type="button" class="add-row" data-import="products">Import CSV</button>
+          <button type="button" class="add-row" data-copy="products">Copy as CSV</button>
+        </div>
+        <div class="importer" id="import-products" hidden></div>
       </div>
 
       <div class="sheet-block">
         <h2>Competitor prices</h2>
-        <p class="note">Each row needs the product code it belongs to.</p>
+        <p class="note">Each row needs the product code it belongs to. Untick a row, or switch a competitor off below, to leave it out of the analysis.</p>
+        <div class="chips" id="competitor-filter" role="group" aria-label="Competitors included in the analysis"></div>
         <div class="scroll">
           <table class="sheet" id="prices-table">
-            <thead><tr><th>Code</th><th>Competitor</th><th class="n">Price</th><th><span class="sr-only">Remove</span></th></tr></thead>
+            <thead><tr><th class="use">Use</th><th>Code</th><th>Competitor</th><th class="n">Price</th><th><span class="sr-only">Remove</span></th></tr></thead>
             <tbody></tbody>
           </table>
         </div>
-        <button type="button" class="add-row" data-add="prices">Add a competitor price</button>
+        <div class="table-actions">
+          <button type="button" class="add-row" data-add="prices">Add a competitor price</button>
+          <button type="button" class="add-row" data-import="prices">Import CSV</button>
+          <button type="button" class="add-row" data-copy="prices">Copy as CSV</button>
+        </div>
+        <div class="importer" id="import-prices" hidden></div>
       </div>
     </section>
 
@@ -242,15 +270,30 @@ const productsBody = $("#products-table tbody");
 const pricesBody = $("#prices-table tbody");
 let pricing = null;
 
-function addRow(body, cols, values = []) {
+function addRow(body, cols, values = [], included = true) {
   const tr = document.createElement("tr");
+  const headers = [...body.closest("table").querySelectorAll("th")];
+  let offset = 0;
+  if (body === pricesBody) {
+    const td = document.createElement("td");
+    td.className = "use-cell";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = included;
+    box.setAttribute("aria-label", "Include this price in the analysis");
+    box.addEventListener("change", () => { tr.classList.toggle("off", !box.checked); run(); });
+    td.appendChild(box);
+    tr.appendChild(td);
+    tr.classList.toggle("off", !included);
+    offset = 1;
+  }
   cols.forEach((col, i) => {
     const td = document.createElement("td");
     const input = document.createElement("input");
     input.value = values[i] ?? "";
     input.className = col.cls;
     input.dataset.key = col.key;
-    input.setAttribute("aria-label", body.closest("table").querySelectorAll("th")[i].textContent);
+    input.setAttribute("aria-label", headers[i + offset].textContent);
     if (col.cls === "num") input.inputMode = "decimal";
     td.appendChild(input);
     tr.appendChild(td);
@@ -270,6 +313,7 @@ function addRow(body, cols, values = []) {
 }
 
 function loadScenario(name) {
+  document.querySelectorAll(".importer").forEach((panel) => { panel.hidden = true; });
   $("#retailer").value = "Net-a-Porter";
   $("#currency").value = "£";
   productsBody.innerHTML = "";
@@ -279,10 +323,179 @@ function loadScenario(name) {
   run();
 }
 
-function rows(body) {
-  return [...body.querySelectorAll("tr")].map((tr) =>
-    [...tr.querySelectorAll("input")].map((i) => i.value.trim().replace(/,/g, " ")))
+// Reads a table's text cells. With onlyIncluded, skips competitor rows that are unticked.
+function rows(body, onlyIncluded = false) {
+  return [...body.querySelectorAll("tr")]
+    .filter((tr) => !onlyIncluded || tr.querySelector("input[type=checkbox]")?.checked !== false)
+    .map((tr) => [...tr.querySelectorAll("input:not([type=checkbox])")]
+      .map((i) => i.value.trim().replace(/\s*,\s*/g, " ")))
     .filter((r) => r.some((v) => v !== ""));
+}
+
+// One switch per competitor name: on if any of its rows are ticked.
+function renderChips() {
+  const names = new Map();
+  pricesBody.querySelectorAll("tr").forEach((tr) => {
+    const name = tr.querySelector("input[data-key=competitor]").value.trim();
+    if (!name) return;
+    const on = tr.querySelector("input[type=checkbox]").checked;
+    names.set(name, (names.get(name) || false) || on);
+  });
+  const box = $("#competitor-filter");
+  box.innerHTML = "";
+  for (const [name, on] of names) {
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "chip";
+    chip.textContent = name;
+    chip.setAttribute("aria-pressed", String(on));
+    chip.title = on ? `Leave ${name} out` : `Include ${name}`;
+    chip.addEventListener("click", () => {
+      pricesBody.querySelectorAll("tr").forEach((tr) => {
+        if (tr.querySelector("input[data-key=competitor]").value.trim() === name) {
+          const cb = tr.querySelector("input[type=checkbox]");
+          cb.checked = !on;
+          tr.classList.toggle("off", on);
+        }
+      });
+      run();
+    });
+    box.appendChild(chip);
+  }
+}
+
+// ---- CSV import and copy ----
+
+const PRODUCT_HEADER = "retailer,product_code,product_name,currency,retail_price,units_sold,bought_in_price,shipping_cost,vat_rate";
+const PRICE_HEADER = "product_code,competitor,retail_price";
+
+// Parses CSV text, including quoted fields such as "Shoes, sandals".
+function parseCsv(text) {
+  const out = [];
+  let row = [], field = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.some((v) => v.trim() !== "")) out.push(row);
+      row = [];
+    } else field += c;
+  }
+  row.push(field);
+  if (row.some((v) => v.trim() !== "")) out.push(row);
+  return out;
+}
+
+const ALIASES = {
+  retailer: ["retailer"], product_code: ["product_code", "code", "sku"],
+  product_name: ["product_name", "product", "name"], currency: ["currency"],
+  retail_price: ["retail_price", "price", "shelf_price"], units_sold: ["units_sold", "units"],
+  bought_in_price: ["bought_in_price", "bought_in", "cost"], shipping_cost: ["shipping_cost", "shipping"],
+  vat_rate: ["vat_rate", "vat"], competitor: ["competitor", "seller", "retailer"],
+};
+
+// Matches columns by name (any order); returns { rows } or { error }.
+function mapColumns(table, needed, optional = []) {
+  if (table.length < 2) return { error: "Add a header row and at least one data row." };
+  const header = table[0].map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, "_"));
+  const index = {};
+  const missing = [];
+  for (const key of needed) {
+    const i = header.findIndex((h) => ALIASES[key].includes(h));
+    if (i === -1) missing.push(key); else index[key] = i;
+  }
+  for (const key of optional) {
+    const i = header.findIndex((h) => ALIASES[key].includes(h));
+    if (i !== -1) index[key] = i;
+  }
+  if (missing.length) return { error: `Missing column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}.` };
+  return { header, index, rows: table.slice(1).map((r) => (k) => (index[k] === undefined ? "" : (r[index[k]] ?? "")).trim().replace(/\s*,\s*/g, " ")) };
+}
+
+function importInto(kind, text) {
+  const table = parseCsv(text);
+  if (kind === "products") {
+    const m = mapColumns(table, ["product_code", "product_name", "retail_price", "units_sold", "bought_in_price", "shipping_cost", "vat_rate"], ["retailer", "currency"]);
+    if (m.error) return m.error;
+    const first = m.rows[0];
+    if (first("retailer")) $("#retailer").value = first("retailer");
+    if (first("currency")) $("#currency").value = first("currency");
+    productsBody.innerHTML = "";
+    m.rows.forEach((get) => addRow(productsBody, PRODUCT_COLS,
+      ["product_code", "product_name", "retail_price", "units_sold", "bought_in_price", "shipping_cost", "vat_rate"].map(get)));
+    run();
+    return `Imported ${m.rows.length} product${m.rows.length === 1 ? "" : "s"}.`;
+  }
+  const m = mapColumns(table, ["product_code", "competitor", "retail_price"]);
+  if (m.error) return m.error;
+  pricesBody.innerHTML = "";
+  m.rows.forEach((get) => addRow(pricesBody, PRICE_COLS, ["product_code", "competitor", "retail_price"].map(get)));
+  run();
+  return `Imported ${m.rows.length} competitor price${m.rows.length === 1 ? "" : "s"}.`;
+}
+
+function openImporter(kind) {
+  const panel = $(`#import-${kind}`);
+  if (!panel.hidden) { panel.hidden = true; return; }
+  const example = kind === "products"
+    ? `${PRODUCT_HEADER}\nNet-a-Porter,NAP003,Example loafers,£,450,800,190,6.50,0.20`
+    : `${PRICE_HEADER}\nNAP001,Mytheresa,105`;
+  panel.innerHTML = `
+    <p>Paste CSV with a header row, or choose a file. Columns can be in any order, and extra columns are ignored. Importing replaces the table.</p>
+    <p>Expected columns: <code>${escapeHtml(kind === "products" ? PRODUCT_HEADER : PRICE_HEADER)}</code></p>
+    <textarea aria-label="CSV to import" placeholder="${escapeHtml(example)}"></textarea>
+    <div class="row">
+      <button type="button" data-go>Import</button>
+      <label class="add-row" style="cursor:pointer">Choose a file<input type="file" accept=".csv,text/csv" class="sr-only"></label>
+      <button type="button" class="add-row" data-cancel>Cancel</button>
+      <span class="msg" role="status"></span>
+    </div>`;
+  panel.hidden = false;
+  const area = panel.querySelector("textarea");
+  const msg = panel.querySelector(".msg");
+  const go = (text) => {
+    const result = importInto(kind, text);
+    const ok = result.startsWith("Imported");
+    msg.textContent = result;
+    msg.classList.toggle("bad", !ok);
+    if (ok) setTimeout(() => { panel.hidden = true; }, 1200);
+  };
+  panel.querySelector("[data-go]").addEventListener("click", () => go(area.value));
+  panel.querySelector("[data-cancel]").addEventListener("click", () => { panel.hidden = true; });
+  panel.querySelector("input[type=file]").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (file) { area.value = await file.text(); go(area.value); }
+  });
+  area.focus();
+}
+
+function tableCsv(kind) {
+  if (kind === "products") {
+    const retailer = $("#retailer").value.trim().replace(/,/g, " ");
+    const currency = $("#currency").value.trim();
+    return toCsv(PRODUCT_HEADER, rows(productsBody).map((r) => [retailer, r[0], r[1], currency, ...r.slice(2)]));
+  }
+  return toCsv(PRICE_HEADER, rows(pricesBody));
+}
+
+async function copyCsv(kind, button) {
+  const text = tableCsv(kind);
+  let note = button.parentElement.querySelector(".copied");
+  if (!note) { note = document.createElement("span"); note.className = "copied"; button.parentElement.appendChild(note); }
+  try {
+    await navigator.clipboard.writeText(text);
+    note.textContent = "Copied to clipboard.";
+  } catch {
+    note.textContent = "Your browser blocked copying. Select the raw output below instead.";
+  }
+  setTimeout(() => { note.textContent = ""; }, 2500);
 }
 
 function toCsv(header, data) {
@@ -313,9 +526,9 @@ function parseReport(text) {
 // A short verdict for the price tag, read from the C++ recommendation.
 function verdictFor(text) {
   if (/loses money/.test(text)) return { label: "Review costs", act: true };
-  if (/^keep the price/i.test(text)) return { label: "Keep price", act: false };
-  if (/^no competitor/i.test(text)) return { label: "No data", act: false };
-  return { label: "Hold price", act: false };
+  if (/^keep the price/i.test(text)) return { label: "Already competitive", act: false };
+  if (/^no competitor/i.test(text)) return { label: "No competitors", act: false };
+  return { label: "Don't match", act: false };
 }
 
 function niceMax(v) {
@@ -367,9 +580,10 @@ function run() {
   const retailer = clean($("#retailer").value) || "Retailer";
   const currency = clean($("#currency").value);
   const productRows = rows(productsBody).map((r) => [retailer, r[0], r[1], currency, ...r.slice(2)]);
-  const priceRows = rows(pricesBody);
-  const productsCsv = toCsv("retailer,product_code,product_name,currency,retail_price,units_sold,bought_in_price,shipping_cost,vat_rate", productRows);
-  const pricesCsv = toCsv("product_code,competitor,retail_price", priceRows);
+  const priceRows = rows(pricesBody, true);
+  renderChips();
+  const productsCsv = toCsv(PRODUCT_HEADER, productRows);
+  const pricesCsv = toCsv(PRICE_HEADER, priceRows);
   const result = pricing.analyse(productsCsv, pricesCsv);
   const out = $("#results");
 
@@ -422,6 +636,8 @@ document.querySelectorAll("[data-add]").forEach((btn) => btn.addEventListener("c
     isProducts ? ["", "", "", "", "", "", "0.20"] : [productsBody.querySelector("input")?.value || ""]);
   tr.querySelector("input").focus();
 }));
+document.querySelectorAll("[data-import]").forEach((b) => b.addEventListener("click", () => openImporter(b.dataset.import)));
+document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copyCsv(b.dataset.copy, b)));
 $("#scenario").addEventListener("change", (e) => loadScenario(e.target.value));
 $("#reset").addEventListener("click", () => loadScenario($("#scenario").value));
 

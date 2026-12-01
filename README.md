@@ -3,7 +3,7 @@
 [![build](https://github.com/dho-rae/ecommerce-pricing-strategy/actions/workflows/build.yml/badge.svg)](https://github.com/dho-rae/ecommerce-pricing-strategy/actions/workflows/build.yml)
 [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/dho-rae/ecommerce-pricing-strategy)
 
-**[Try the live demo →](https://dho-rae.github.io/ecommerce-pricing-strategy/)** Edit prices and costs in your browser and watch the recommendations change. The demo runs this repository's C++ code, compiled to WebAssembly, so nothing is installed and no data leaves your browser.
+**[Try the live demo →](https://dho-rae.github.io/ecommerce-pricing-strategy/)** Edit prices and costs, import your own CSV, or switch competitors on and off, and watch the recommendations change. The demo runs this repository's C++ code, compiled to WebAssembly, so nothing is installed and no data leaves your browser.
 
 A small C++ command-line tool that asks a simple retail question: **if a competitor sells the same product for less, should a retailer match their price?**
 
@@ -106,7 +106,7 @@ If a file is missing or a value isn't a number, the program stops and tells you 
 
 ## How the browser demo works
 
-The same parsing and report code that powers the command-line program is compiled with Clang to WebAssembly (`make wasm`). A small entry point, `src/web.cpp`, takes CSV text from the page in place of files, and `web/pricing.js` loads the module with a minimal built-in WASI shim, so the page has no third-party dependencies. On every push to `main`, a GitHub Actions workflow builds the module, checks that its output is identical to the desktop build's, and publishes `web/` to GitHub Pages.
+The same parsing and report code that powers the command-line program is compiled with Clang to WebAssembly (`make wasm`). A small entry point, `src/web.cpp`, takes CSV text from the page in place of files, and `web/pricing.js` loads the module with a minimal built-in WASI shim, so the page has no third-party dependencies. The page adds CSV import and copy for both tables, so data exported from a spreadsheet or a price-monitoring tool can be dropped straight in, and lets you switch individual competitors, or single price rows, in and out of the analysis. On every push to `main`, a GitHub Actions workflow builds the module, checks that its output is identical to the desktop build's, and publishes `web/` to GitHub Pages.
 
 ## Project structure
 
@@ -128,6 +128,7 @@ data/                  input files
 - The costs and volumes are made up, so the GCBM figures show how the method works, not Net-a-Porter's real margins.
 - The tool uses current volume as its baseline and doesn't model demand. The uplift figure is a threshold to test against, not a forecast.
 - It only compares against the cheapest competitor. Delivery charges, returns, discount codes and loyalty schemes all change what a customer actually pays, and none of them are included.
+- Competitor prices are entered by hand or imported as CSV; the tool doesn't collect them. In practice they'd come from a price-monitoring service such as Price2Spy, which is how my original Excel version was fed. A CSV export from such a tool can be imported into the demo once its columns are named to match.
 - The CSV reader is deliberately simple. It expects a header row and no commas inside fields.
 
 ## What changed in the 2026 rework
